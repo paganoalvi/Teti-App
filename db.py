@@ -20,6 +20,9 @@ FEEDINGS_SQL = """CREATE TABLE IF NOT EXISTS feedings (
     baby_id TEXT NOT NULL, id TEXT NOT NULL, date TEXT NOT NULL, type TEXT NOT NULL,
     start TEXT NOT NULL, end TEXT, ml INTEGER, laps TEXT,
     PRIMARY KEY (baby_id, id))"""
+WEIGHTS_SQL = """CREATE TABLE IF NOT EXISTS weights (
+    baby_id TEXT NOT NULL, id TEXT NOT NULL, date TEXT NOT NULL, time TEXT NOT NULL,
+    grams INTEGER NOT NULL, PRIMARY KEY (baby_id, id))"""   # el peso se guarda en gramos enteros: sin errores de decimales
 INSERT = ("INSERT INTO feedings (baby_id, id, date, type, start, end, ml, laps) "
           "VALUES (:baby_id, :id, :date, :type, :start, :end, :ml, :laps)")
 
@@ -63,6 +66,7 @@ def init_db():
         con.execute("PRAGMA journal_mode=WAL")
         con.execute("BEGIN IMMEDIATE")
         con.execute(BABIES_SQL)
+        con.execute(WEIGHTS_SQL)
         cols = [r[1] for r in con.execute("PRAGMA table_info(feedings)")]
         if cols and "baby_id" not in cols:
             con.execute("ALTER TABLE feedings RENAME TO feedings_old")
@@ -152,6 +156,36 @@ def update_feeding(baby_id, f):
 def delete_feeding(baby_id, fid):
     with db() as c:
         c.execute("DELETE FROM feedings WHERE baby_id = ? AND id = ?", (baby_id, fid))
+
+
+# Pesos: igual que las tomas, toda consulta exige baby_id.
+def list_weights(baby_id):
+    with db() as c:
+        rows = c.execute("SELECT id, date, time, grams FROM weights "
+                         "WHERE baby_id = ? ORDER BY date DESC, time DESC", (baby_id,))
+        return [dict(r) for r in rows]
+
+
+def add_weight(baby_id, w):
+    with db() as c:
+        try:
+            c.execute("INSERT INTO weights (baby_id, id, date, time, grams) "
+                      "VALUES (:baby_id, :id, :date, :time, :grams)", {**w, "baby_id": baby_id})
+        except sqlite3.IntegrityError:
+            return False
+    return True
+
+
+def update_weight(baby_id, w):
+    with db() as c:
+        cur = c.execute("UPDATE weights SET date=:date, time=:time, grams=:grams "
+                        "WHERE baby_id=:baby_id AND id=:id", {**w, "baby_id": baby_id})
+        return cur.rowcount > 0
+
+
+def delete_weight(baby_id, wid):
+    with db() as c:
+        c.execute("DELETE FROM weights WHERE baby_id = ? AND id = ?", (baby_id, wid))
 
 
 if __name__ == "__main__":      # python db.py → lista los bebés y sus códigos

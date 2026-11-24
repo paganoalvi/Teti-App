@@ -26,7 +26,8 @@ Es de **código abierto**, de libre distribución y personalización. Se creó c
 **Otros**
 - **Un código por bebé:** cada bebé tiene un código secreto. Quien lo ingresa en su celular ve las mismas tomas (por ejemplo, ambos padres); otras familias crean su propio bebé y nunca ven datos ajenos. El código se ve y se copia desde el engranaje de configuración, para pasárselo a quien deba ver las mismas tomas.
 - Los datos viven en el servidor: los dispositivos de un mismo bebé se actualizan solos cada 10 segundos.
-- Copia de seguridad: descargar e importar un archivo JSON desde la app.
+- **Peso del bebé:** pestaña propia para registrar el peso en kg con 3 decimales (ahora o en otro momento), con historial y un gráfico de línea en el Resumen.
+- Copia de seguridad: descargar las tomas como archivo CSV (se abre en Excel o Google Sheets, con las columnas fecha, tipo, horas, duración, vueltas y mililitros) e importarlo de vuelta; también acepta las copias JSON antiguas.
 - Ayuda e información del proyecto en ventanas emergentes.
 - Diseño en tonos crema, rosa y celeste, optimizado para celular.
 
@@ -119,6 +120,8 @@ Todas las rutas de tomas y del bebé exigen la cabecera `X-Baby-Code` con el có
 | `PUT` | `/api/feedings/{id}` | Actualiza una toma |
 | `DELETE` | `/api/feedings/{id}` | Borra una toma |
 | `POST` | `/api/feedings/bulk` | Importa varias tomas (ignora los ids que ya existen) |
+| `GET` / `POST` | `/api/weights` | Lista o registra pesos (`{"id", "date", "time", "grams"}`, de 300 a 30000 g) |
+| `PUT` / `DELETE` | `/api/weights/{id}` | Edita o borra un peso |
 
 Cada toma tiene esta forma:
 
@@ -134,16 +137,16 @@ Cada toma tiene esta forma:
 }
 ```
 
-- `type` es `"teti"` o `"formula"`.
+- `type` es `"teti"`, `"formula"` o `"extraida"` (leche de pecho extraída, dada en mamadera).
 - En `teti`, `laps` guarda los segundos de cada vuelta (máximo 6) y `ml` es `null`.
-- En `formula`, `ml` es la cantidad en mililitros y `end` y `laps` son `null`.
+- En `formula` y `extraida`, `ml` es la cantidad en mililitros y `end` y `laps` son `null`.
 - Si `end` es menor que `start`, la toma terminó después de medianoche.
 
 ## Seguridad y respaldo
 
 - No hay cuentas de usuario: cada bebé se protege con un código secreto de 8 caracteres (los códigos de 16 emitidos antes siguen valiendo), y el servidor solo entrega las tomas del bebé cuyo código recibe. Quien tenga el código ve esos datos, así que compartilo con cuidado.
 - Tras 10 intentos fallidos con un código inválido en 10 minutos, el servidor bloquea esa IP temporalmente (respuesta `429`); detrás de un proxy o túnel, definí `TETI_TRUST_PROXY=1` para que cuente por IP real. Cualquiera que conozca la dirección del servidor puede crear un bebé nuevo. Si lo publicás en internet, usá siempre **HTTPS** y no difundas la dirección.
-- Para respaldar los datos, copiá `data/teti.db` o usá *Descargar copia* dentro de la app.
+- Para respaldar los datos, copiá `data/teti.db` o usá *Descargar copia (CSV)* dentro de la app.
 
 ## Limitaciones y próximos pasos
 

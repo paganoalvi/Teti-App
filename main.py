@@ -15,7 +15,7 @@ TIME = r"^([01]\d|2[0-3]):[0-5]\d$"
 class Feeding(BaseModel):
     id: str = Field(min_length=1, max_length=40, pattern=r"^[\w-]+$")
     date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
-    type: Literal["teti", "formula"]
+    type: Literal["teti", "formula", "extraida"]
     start: str = Field(pattern=TIME)
     end: Optional[str] = Field(default=None, pattern=TIME)
     ml: Optional[int] = Field(default=None, ge=1, le=1000)
@@ -35,6 +35,13 @@ class Feeding(BaseModel):
             self.end = None
             self.laps = None
         return self
+
+
+class Weight(BaseModel):
+    id: str = Field(min_length=1, max_length=40, pattern=r"^[\w-]+$")
+    date: str = Field(pattern=r"^\d{4}-\d{2}-\d{2}$")
+    time: str = Field(pattern=TIME)
+    grams: int = Field(ge=300, le=30000)      # de 0,300 a 30,000 kg
 
 
 class NewBaby(BaseModel):
@@ -112,6 +119,33 @@ def update(fid: str, f: Feeding, baby=Depends(current_baby)):
 @app.delete("/api/feedings/{fid}", status_code=204)
 def delete(fid: str, baby=Depends(current_baby)):
     db.delete_feeding(baby["id"], fid)
+    return Response(status_code=204)
+
+
+@app.get("/api/weights")
+def list_weights(baby=Depends(current_baby)):
+    return db.list_weights(baby["id"])
+
+
+@app.post("/api/weights", status_code=201)
+def create_weight(w: Weight, baby=Depends(current_baby)):
+    if not db.add_weight(baby["id"], w.model_dump()):
+        raise HTTPException(409, "Ya existe un peso con ese id")
+    return w
+
+
+@app.put("/api/weights/{wid}")
+def update_weight(wid: str, w: Weight, baby=Depends(current_baby)):
+    if w.id != wid:
+        raise HTTPException(400, "El id no coincide")
+    if not db.update_weight(baby["id"], w.model_dump()):
+        raise HTTPException(404, "Peso no encontrado")
+    return w
+
+
+@app.delete("/api/weights/{wid}", status_code=204)
+def delete_weight(wid: str, baby=Depends(current_baby)):
+    db.delete_weight(baby["id"], wid)
     return Response(status_code=204)
 
 

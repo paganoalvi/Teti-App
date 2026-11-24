@@ -11,7 +11,7 @@ sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 def load_app(tmp_path, monkeypatch):
     monkeypatch.setenv("TETI_DB", str(tmp_path / "t.db"))
-    for m in ("db", "main"):
+    for m in ("db", "main", "ratelimit"):
         sys.modules.pop(m, None)
     import main
     return TestClient(main.app)
@@ -86,3 +86,59 @@ def test_migracion_de_la_base_anterior(tmp_path, monkeypatch):
     assert {r["id"] for r in rows} == {"v1", "v2"}
     assert next(r for r in rows if r["id"] == "v1")["laps"] == [600, 1200]
     assert client.get("/api/feedings", headers=H(new_baby(client))).json() == []
+
+
+def test_los_codigos_nuevos_son_cortos_y_los_largos_siguen_valiendo(client):
+    code = new_baby(client, "A")
+    assert len(code.replace("-", "")) == 8
+    import db
+    with db.db() as c:
+        c.execute("INSERT INTO babies (id, name, code) VALUES ('old', 'Viejo', 'ABCDEFGHJKMNPQRS')")
+    assert client.get("/api/baby", headers=H("ABCD-EFGH-JKMN-PQRS")).json()["name"] == "Viejo"
+
+
+def test_demasiados_intentos_fallidos_bloquean(client):
+    for _ in range(10):
+        assert client.get("/api/feedings", headers=H("ZZZZ-ZZZZ")).status_code == 401
+    assert client.get("/api/feedings", headers=H("ZZZZ-ZZZZ")).status_code == 429
+
+
+def test_leche_extraida_se_guarda_en_ml_y_no_se_mezcla(client):
+    a, b = new_baby(client, "A"), new_baby(client, "B")
+    ext = {"id": "e1", "date": "2026-11-18", "type": "extraida", "start": "11:00", "ml": 60}
+    assert client.post("/api/feedings", json=ext, headers=H(a)).status_code == 201
+    got = client.get("/api/feedings", headers=H(a)).json()[0]
+    assert got["type"] == "extraida" and got["ml"] == 60 and got["end"] is None and got["laps"] is None
+    assert client.get("/api/feedings", headers=H(b)).json() == []
+    assert client.post("/api/feedings", json={**ext, "id": "e2", "ml": None}, headers=H(a)).status_code == 422
+    assert client.post("/api/feedings", json={**ext, "id": "e3", "type": "otra"}, headers=H(a)).status_code == 422
+
+
+PESO = {"id": "p1", "date": "2026-11-23", "time": "09:30", "grams": 3456}
+
+
+def test_pesos_aislados_por_bebe_y_validados(client):
+    a, b = new_baby(client, "A"), new_baby(client, "B")
+    assert client.post("/api/weights", json=PESO, headers=H(a)).status_code == 201
+    assert client.get("/api/weights", headers=H(a)).json() == [PESO]
+    assert client.get("/api/weights", headers=H(b)).json() == []
+    assert client.put("/api/weights/p1", json={**PESO, "grams": 1}, headers=H(b)).status_code == 404
+    client.delete("/api/weights/p1", headers=H(b))
+    assert client.get("/api/weights", headers=H(a)).json()[0]["grams"] == 3456
+    assert client.post("/api/weights", json=PESO, headers=H(a)).status_code == 409
+    assert client.post("/api/weights", json=PESO, headers=H(b)).status_code == 201     # mismo id en otro bebé no choca
+    assert client.put("/api/weights/p1", json={**PESO, "grams": 3500}, headers=H(a)).status_code == 200
+    assert client.get("/api/weights", headers=H(a)).json()[0]["grams"] == 3500
+    assert client.post("/api/weights", json={**PESO, "id": "p2", "grams": 100}, headers=H(a)).status_code == 422
+    assert client.post("/api/weights", json={**PESO, "id": "p3", "grams": 31000}, headers=H(a)).status_code == 422
+    assert client.get("/api/weights").status_code == 401
+
+
+def test_la_tabla_de_pesos_se_crea_en_una_base_existente(tmp_path, monkeypatch):
+    con = sqlite3.connect(tmp_path / "t.db")
+    con.execute("CREATE TABLE babies (id TEXT PRIMARY KEY, name TEXT NOT NULL, code TEXT NOT NULL UNIQUE, created_at TEXT NOT NULL DEFAULT CURRENT_TIMESTAMP)")
+    con.execute("CREATE TABLE feedings (baby_id TEXT NOT NULL, id TEXT NOT NULL, date TEXT NOT NULL, type TEXT NOT NULL, start TEXT NOT NULL, end TEXT, ml INTEGER, laps TEXT, PRIMARY KEY (baby_id, id))")
+    con.execute("INSERT INTO babies (id, name, code) VALUES ('b1', 'Mili', 'ABCDEFGH')")
+    con.commit(); con.close()
+    client = load_app(tmp_path, monkeypatch)
+    assert client.get("/api/weights", headers=H("ABCD-EFGH")).json() == []
