@@ -8,6 +8,7 @@ import { EditService } from '../core/edit.service';
 import { Feeding, fmtDur, ymd } from '../core/feeding';
 import { dayStats, fmtDate, recentOfDay, shift, sortedDesc, week } from '../core/stats';
 import { weightRows } from '../core/weights';
+import { BackupCardComponent } from './backup-card.component';
 import { BarChartComponent } from '../shared/bar-chart.component';
 import { FeedingListComponent } from '../shared/feeding-list.component';
 import { LineChartComponent } from '../shared/line-chart.component';
@@ -21,7 +22,7 @@ const PINK = 'var(--bar-teti)', BLUE = 'var(--bar-formula)', LILAC = 'var(--bar-
   selector: 'app-stats',
   templateUrl: 'stats.component.html',
   styleUrls: ['stats.component.scss'],
-  imports: [BarChartComponent, LineChartComponent, FeedingListComponent, NgTemplateOutlet, IonModal, IonContent],
+  imports: [BackupCardComponent, BarChartComponent, LineChartComponent, FeedingListComponent, NgTemplateOutlet, IonModal, IonContent],
 })
 export class StatsComponent {
   readonly data = inject(DataService);

@@ -42,6 +42,11 @@ export class ApiService {
     return firstValueFrom(this.http.put<Baby>(API_ROOT + 'baby', { name }));
   }
 
+  /** Borra el bebé y TODAS sus tomas y pesos en el servidor. No se puede deshacer. */
+  deleteBaby(): Promise<unknown> {
+    return firstValueFrom(this.http.delete(API_ROOT + 'baby'));
+  }
+
   feedings(): Promise<Feeding[]> {
     return firstValueFrom(this.http.get<Feeding[]>(API_ROOT + 'feedings'));
   }
@@ -49,6 +54,11 @@ export class ApiService {
   /** Crea una toma. Si responde 409, ya existía una con ese id (un reintento). */
   addFeeding(f: Feeding): Promise<Feeding> {
     return firstValueFrom(this.http.post<Feeding>(API_ROOT + 'feedings', f));
+  }
+
+  /** Importa varias tomas de una vez (el servidor ignora las que ya existen con el mismo id). */
+  addFeedingsBulk(rows: Feeding[]): Promise<{ received: number }> {
+    return firstValueFrom(this.http.post<{ received: number }>(API_ROOT + 'feedings/bulk', rows));
   }
 
   updateFeeding(f: Feeding): Promise<Feeding> {

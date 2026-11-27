@@ -1,0 +1,64 @@
+<ion-modal [isOpen]="open()" (didDismiss)="close()" class="small">
+  <ng-template>
+    <ion-content class="sheet">
+      @switch (view()) {
+        @case ('main') {
+          <div class="head">
+            <h2>Configuración</h2>
+            <button type="button" class="btn small" (click)="close()">Cerrar</button>
+          </div>
+
+          @if (store.baby(); as b) {
+            <section class="baby">
+              <p>Bebé: <b>{{ b.name }}</b></p>
+              <p class="hint">Compartí este código solo con quien deba ver estas tomas, por ejemplo tu pareja.</p>
+              <p class="alias">
+                <code>{{ b.code }}</code>
+                <button type="button" class="copyic" (click)="copy($event)"
+                        [attr.aria-label]="copied() ? '¡Copiado!' : 'Copiar código'" [title]="copied() ? '¡Copiado!' : 'Copiar código'">
+                  @if (copied()) {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12.5l4.5 4.5L19 7.5"/></svg>
+                  } @else {
+                    <svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><rect x="9" y="9" width="11" height="11" rx="2"/><path d="M5 15V5a2 2 0 0 1 2-2h8"/></svg>
+                  }
+                </button>
+              </p>
+              <p class="hint" role="status">{{ copyMsg() }}</p>
+              <div class="actions col">
+                <button type="button" class="btn" (click)="rename()">Cambiar nombre</button>
+                <button type="button" class="btn" (click)="leave()">Cerrar sesión</button>
+                <button type="button" class="btn danger" [disabled]="busy()" (click)="deleteBaby()">Borrar este bebé y sus datos</button>
+              </div>
+            </section>
+          }
+
+          <div class="menu">
+            <button type="button" class="btn iconbtn" aria-label="Ayuda" title="Ayuda" (click)="view.set('help')">?</button>
+            <button type="button" class="btn iconbtn" aria-label="Acerca de Teti App" title="Acerca de Teti App" (click)="view.set('info')">i</button>
+          </div>
+        }
+
+        @case ('help') {
+          <div class="head">
+            <h2>Ayuda</h2>
+            <button type="button" class="btn small" (click)="view.set('main')">Volver</button>
+          </div>
+          <p>Usá el cronómetro para teti o cargá los ml de fórmula. “Última toma” cuenta desde que empezó la toma de la primera teta, y la próxima se estima 3 horas después.</p>
+          <p>Para más ayuda o sugerencias: <a href="mailto:alva@paganoalvaro.dev">alva&#64;paganoalvaro.dev</a></p>
+          <p>Código fuente: <a href="https://github.com/paganoalvi/Teti-App" target="_blank" rel="noopener noreferrer">github.com/paganoalvi/Teti-App</a></p>
+        }
+
+        @case ('info') {
+          <div class="head">
+            <h2>Acerca de Teti App</h2>
+            <button type="button" class="btn small" (click)="view.set('main')">Volver</button>
+          </div>
+          <p>Teti App es una aplicación de código abierto, disponible en GitHub y de libre distribución. Nació para hacer un aporte a la sociedad: podés descargar el código, personalizarlo y adaptarlo a tus necesidades.</p>
+          <p>Código fuente: <a href="https://github.com/paganoalvi/Teti-App" target="_blank" rel="noopener noreferrer">github.com/paganoalvi/Teti-App</a></p>
+          <p>No tiene fines de lucro, pero si querés colaborar con una donación, el alias del equipo de desarrollo es:</p>
+          <p class="alias"><code>alva.pagano</code></p>
+        }
+      }
+    </ion-content>
+  </ng-template>
+</ion-modal>

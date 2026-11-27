@@ -8,6 +8,7 @@ import { EditService } from '../core/edit.service';
 import { heroState } from '../core/feeding';
 import { ThemeService } from '../core/theme.service';
 import { EntryComponent } from '../entry/entry.component';
+import { SettingsComponent } from '../settings/settings.component';
 import { StatsComponent } from '../stats/stats.component';
 import { WeightComponent } from '../weight/weight.component';
 import { WelcomeComponent } from '../welcome/welcome.component';
@@ -18,7 +19,7 @@ type Tab = 'entry' | 'weight' | 'stats';
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent, EntryComponent, WeightComponent, StatsComponent],
+  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent, EntryComponent, WeightComponent, StatsComponent, SettingsComponent],
 })
 export class HomePage {
   readonly theme = inject(ThemeService);
@@ -29,6 +30,8 @@ export class HomePage {
   private readonly content = viewChild(IonContent);
 
   readonly tab = signal<Tab>('entry');
+  /** Ventana de configuración abierta o cerrada (se comparte con <app-settings> con [(open)]). */
+  readonly settingsOpen = signal(false);
   readonly babyName = computed(() => this.store.baby()?.name ?? '');
   readonly themeLabel = computed(() =>
     this.theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
@@ -70,11 +73,7 @@ export class HomePage {
     this.tab.set((ev.detail.value as Tab) ?? 'entry');
   }
 
-  /** PROVISORIO: el engranaje cierra sesión. En la fase 3 abre la configuración completa. */
   settings(): void {
-    if (!this.store.baby()) return;
-    if (confirm('Vas a cerrar sesión en este dispositivo. Para volver a entrar vas a necesitar el código. ¿Seguro?')) {
-      this.data.leave();
-    }
+    this.settingsOpen.set(true);
   }
 }
