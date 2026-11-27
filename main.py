@@ -2,6 +2,7 @@ import os
 from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
+from fastapi.middleware.cors import CORSMiddleware
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
@@ -71,6 +72,22 @@ def current_baby(request: Request, x_baby_code: str = Header(default="")):
 
 app = FastAPI(title="Teti App")
 
+# CORS: solo para clientes que NO comparten dirección con el API.
+#   https://localhost      → la app Android hecha con Capacitor
+#   http://localhost:8100  → `ionic serve` en la PC de desarrollo
+# La web y la PWA servidas por este mismo proceso no lo necesitan.
+# En producción se puede acotar con TETI_CORS_ORIGINS=https://localhost
+CORS_ORIGINS = [o.strip() for o in os.environ.get(
+    "TETI_CORS_ORIGINS", "https://localhost,http://localhost:8100").split(",") if o.strip()]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=CORS_ORIGINS,
+    allow_methods=["GET", "POST", "PUT", "DELETE"],
+    allow_headers=["X-Baby-Code", "Content-Type"],
+    allow_credentials=False,   # no usamos cookies: el código viaja en la cabecera
+    max_age=600,               # el navegador recuerda el permiso 10 min y no repite la consulta previa
+)
+
 
 @app.post("/api/babies", status_code=201)
 def create_baby(b: NewBaby):
@@ -87,6 +104,13 @@ def get_baby(baby=Depends(current_baby)):
 def rename_baby(b: NewBaby, baby=Depends(current_baby)):
     db.rename_baby(baby["id"], b.name)
     return {"name": b.name.strip()[:60] or baby["name"], "code": baby["code"]}
+
+
+@app.delete("/api/baby", status_code=204)
+def delete_baby(baby=Depends(current_baby)):
+    """Borra el bebé y TODAS sus tomas y pesos. No se puede deshacer."""
+    db.delete_baby(baby["id"])
+    return Response(status_code=204)
 
 
 @app.get("/api/feedings")

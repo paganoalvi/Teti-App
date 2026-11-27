@@ -122,7 +122,8 @@ def test_pesos_aislados_por_bebe_y_validados(client):
     assert client.post("/api/weights", json=PESO, headers=H(a)).status_code == 201
     assert client.get("/api/weights", headers=H(a)).json() == [PESO]
     assert client.get("/api/weights", headers=H(b)).json() == []
-    assert client.put("/api/weights/p1", json={**PESO, "grams": 1}, headers=H(b)).status_code == 404
+    # peso válido (≥ 300 g): así la prueba mide el aislamiento y no la validación
+    assert client.put("/api/weights/p1", json={**PESO, "grams": 3000}, headers=H(b)).status_code == 404
     client.delete("/api/weights/p1", headers=H(b))
     assert client.get("/api/weights", headers=H(a)).json()[0]["grams"] == 3456
     assert client.post("/api/weights", json=PESO, headers=H(a)).status_code == 409
@@ -132,6 +133,53 @@ def test_pesos_aislados_por_bebe_y_validados(client):
     assert client.post("/api/weights", json={**PESO, "id": "p2", "grams": 100}, headers=H(a)).status_code == 422
     assert client.post("/api/weights", json={**PESO, "id": "p3", "grams": 31000}, headers=H(a)).status_code == 422
     assert client.get("/api/weights").status_code == 401
+
+
+PREFLIGHT = {"Access-Control-Request-Method": "POST",
+             "Access-Control-Request-Headers": "x-baby-code,content-type"}
+
+
+def test_cors_permite_solo_los_origenes_de_la_app(client):
+    for origin in ("https://localhost", "http://localhost:8100"):
+        r = client.options("/api/feedings", headers={"Origin": origin, **PREFLIGHT})
+        assert r.status_code == 200
+        assert r.headers["access-control-allow-origin"] == origin
+    r = client.options("/api/feedings", headers={"Origin": "https://sitio-malo.com", **PREFLIGHT})
+    assert "access-control-allow-origin" not in r.headers
+    a = new_baby(client, "A")
+    r = client.get("/api/feedings", headers={**H(a), "Origin": "https://localhost"})
+    assert r.headers["access-control-allow-origin"] == "https://localhost"
+
+
+def test_los_origenes_cors_se_configuran_por_variable(tmp_path, monkeypatch):
+    monkeypatch.setenv("TETI_CORS_ORIGINS", "https://localhost")
+    client = load_app(tmp_path, monkeypatch)
+    r = client.options("/api/feedings", headers={"Origin": "http://localhost:8100", **PREFLIGHT})
+    assert "access-control-allow-origin" not in r.headers
+
+
+def test_borrar_bebe_borra_todo_lo_suyo_y_nada_ajeno(client):
+    a, b = new_baby(client, "A"), new_baby(client, "B")
+    for code in (a, b):
+        client.post("/api/feedings", json=TOMA, headers=H(code))
+        client.post("/api/weights", json=PESO, headers=H(code))
+    assert client.delete("/api/baby").status_code == 401           # sin código no se borra nada
+    assert client.delete("/api/baby", headers=H(a)).status_code == 204
+    assert client.get("/api/baby", headers=H(a)).status_code == 401  # el código ya no existe
+    assert len(client.get("/api/feedings", headers=H(b)).json()) == 1
+    assert len(client.get("/api/weights", headers=H(b)).json()) == 1
+    import db
+    with db.db() as c:
+        assert c.execute("SELECT COUNT(*) FROM feedings").fetchone()[0] == 1
+        assert c.execute("SELECT COUNT(*) FROM weights").fetchone()[0] == 1
+
+
+def test_id_generado_en_el_celular_y_reintento_sin_duplicar(client):
+    a = new_baby(client, "A")
+    toma = {**TOMA, "id": "3f2b8c1e-9a4d-4e6b-b1c2-7d8e9f0a1b2c"}   # UUID, como lo va a generar la app
+    assert client.post("/api/feedings", json=toma, headers=H(a)).status_code == 201
+    assert client.post("/api/feedings", json=toma, headers=H(a)).status_code == 409  # reintento: ya estaba
+    assert len(client.get("/api/feedings", headers=H(a)).json()) == 1
 
 
 def test_la_tabla_de_pesos_se_crea_en_una_base_existente(tmp_path, monkeypatch):

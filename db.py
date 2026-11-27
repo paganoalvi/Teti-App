@@ -112,6 +112,14 @@ def rename_baby(baby_id, name):
             c.execute("UPDATE babies SET name = ? WHERE id = ?", (name, baby_id))
 
 
+def delete_baby(baby_id):
+    """Borra el bebé con sus tomas y pesos en una sola transacción: o se borra todo o nada."""
+    with db() as c:
+        c.execute("DELETE FROM feedings WHERE baby_id = ?", (baby_id,))
+        c.execute("DELETE FROM weights WHERE baby_id = ?", (baby_id,))
+        c.execute("DELETE FROM babies WHERE id = ?", (baby_id,))
+
+
 # Todas las consultas de tomas exigen baby_id: no hay forma de leer o tocar tomas de otro bebé.
 def _in(baby_id, f):
     d = dict(f)
