@@ -1,0 +1,24 @@
+<div class="card">
+  <h2>Bienvenida/o a Teti App</h2>
+  <p class="hint">Cada bebé tiene sus propias tomas, que solo se ven con su código.</p>
+</div>
+
+<div class="card">
+  <h2>Crear bebé</h2>
+  <!-- #name es una "variable de plantilla": nos deja leer name.value desde el botón -->
+  <label>Nombre o apodo
+    <input #name type="text" maxlength="60" placeholder="Ej: Mili" (keyup.enter)="create(name.value)">
+  </label>
+  <button type="button" class="btn primary" [disabled]="busy()" (click)="create(name.value)">Crear bebé</button>
+</div>
+
+<div class="card">
+  <h2>Unirme con código</h2>
+  <label>Código del bebé
+    <input #code type="text" [value]="joinCode()" autocapitalize="characters" autocomplete="off"
+           spellcheck="false" placeholder="XXXX-XXXX" (keyup.enter)="join(code.value)">
+  </label>
+  <button type="button" class="btn" [disabled]="busy()" (click)="join(code.value)">Unirme</button>
+</div>
+
+<p class="msg" role="status">{{ msg() }}</p>

@@ -1,8 +1,12 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, DestroyRef, computed, effect, inject, signal, untracked } from '@angular/core';
 import { IonContent, IonHeader, IonLabel, IonSegment, IonSegmentButton } from '@ionic/angular';
 import type { SegmentCustomEvent } from '@ionic/angular';
 
+import { BabyStore } from '../core/baby.store';
+import { DataService } from '../core/data.service';
+import { heroState } from '../core/feeding';
 import { ThemeService } from '../core/theme.service';
+import { WelcomeComponent } from '../welcome/welcome.component';
 
 type Tab = 'entry' | 'weight' | 'stats';
 
@@ -10,20 +14,54 @@ type Tab = 'entry' | 'weight' | 'stats';
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  // Componente "standalone": declara acá los componentes de Ionic que usa su plantilla.
-  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel],
+  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent],
 })
 export class HomePage {
-  // inject(): le pide a Angular la instancia compartida del servicio.
   readonly theme = inject(ThemeService);
+  readonly store = inject(BabyStore);
+  readonly data = inject(DataService);
 
   readonly tab = signal<Tab>('entry');
-  readonly babyName = signal('');      // se completa en el paso de la bienvenida
-
+  readonly babyName = computed(() => this.store.baby()?.name ?? '');
   readonly themeLabel = computed(() =>
     this.theme.isDark() ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro');
 
+  /** "Ahora", actualizado cada 20 s: al cambiar, el indicador se recalcula solo. */
+  private readonly now = signal(Date.now());
+
+  /** computed(): se recalcula solo cuando cambian las tomas o "ahora". */
+  readonly hero = computed(() => heroState(this.data.feedings(), this.now()));
+  readonly heroStyle = computed(() => {
+    const t = this.hero().tint;
+    return t ? { background: `linear-gradient(135deg, ${t.a}, ${t.b})`, color: t.ink, 'border-color': t.line } : null;
+  });
+
+  constructor() {
+    // effect(): corre cada vez que cambia un signal que lee. Con bebé → traer datos; sin bebé → parar.
+    effect(() => {
+      const hasBaby = !!this.store.baby();
+      untracked(() => (hasBaby ? this.data.start() : this.data.stop()));
+    });
+
+    const tick = () => this.now.set(Date.now());
+    const id = setInterval(tick, 20_000);
+    document.addEventListener('visibilitychange', tick);
+    inject(DestroyRef).onDestroy(() => {
+      clearInterval(id);
+      document.removeEventListener('visibilitychange', tick);
+      this.data.stop();
+    });
+  }
+
   onTab(ev: SegmentCustomEvent): void {
     this.tab.set((ev.detail.value as Tab) ?? 'entry');
+  }
+
+  /** PROVISORIO: el engranaje cierra sesión. En la fase 3 abre la configuración completa. */
+  settings(): void {
+    if (!this.store.baby()) return;
+    if (confirm('Vas a cerrar sesión en este dispositivo. Para volver a entrar vas a necesitar el código. ¿Seguro?')) {
+      this.data.leave();
+    }
   }
 }

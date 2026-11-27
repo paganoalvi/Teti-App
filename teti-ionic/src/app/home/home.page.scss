@@ -47,3 +47,12 @@ ion-segment-button {
   text-transform: none; letter-spacing: normal;
 }
 ion-segment-button::part(indicator) { display: none; }   // sin la rayita de Material
+
+/* Sin bebé no hay pestañas: un poco de aire debajo del título */
+.spacer { height: .6rem; }
+
+/* Aviso de "sin conexión", pegado debajo del encabezado */
+.offline {
+  margin: 0; padding: .6rem 1rem; background: var(--pink-soft); color: var(--pink-ink);
+  text-align: center; font-weight: 700; font-size: .9rem;
+}
