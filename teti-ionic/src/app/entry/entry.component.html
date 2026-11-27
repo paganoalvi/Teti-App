@@ -1,24 +1,51 @@
+<div class="choice" role="radiogroup" aria-label="Tipo de toma">
+  <input type="radio" name="type" id="t-teti" [checked]="choice() === 'teti'" (change)="setChoice('teti')">
+  <label for="t-teti">Toma de teti</label>
+  <input type="radio" name="type" id="t-formula" [checked]="choice() === 'formula'" (change)="setChoice('formula')">
+  <label for="t-formula">Toma de leche de fórmula</label>
+</div>
+
 <p class="msg" role="status">{{ msg() }}</p>
 
-<div class="card sw">
-  <div class="sw-time" role="timer">{{ sw.clockText() }}</div>
+@if (isTeti()) {
+  <app-stopwatch-card (message)="say($event)" />
+}
 
-  <button type="button" class="sw-main" [class.on]="sw.running()" (click)="sw.toggle()">
-    {{ sw.mainLabel() }}
-  </button>
+@if (showForm()) {
+  <form class="card" autocomplete="off" (submit)="submit($event)">
+    <h2>{{ title() }}</h2>
 
-  <div class="sw-row">
-    <button type="button" class="btn lap" [disabled]="!sw.canLap()" (click)="sw.lap()">Cambiar de teta</button>
-    <button type="button" class="btn blue" [disabled]="!sw.elapsedMs() || saving()" (click)="save()">Guardar</button>
-    <button type="button" class="btn" [disabled]="!sw.elapsedMs()" (click)="reset()">Reiniciar</button>
-  </div>
+    @if (manual()) {
+      <div class="row">
+        <label>Fecha <input type="date" [value]="date()" (input)="field(date, $event)"></label>
+        <label>Hora de inicio <input type="time" [value]="start()" (input)="field(start, $event)"></label>
+      </div>
+    }
 
-  @if (sw.rows().length) {
-    <ol class="sw-laps">
-      <!-- @for necesita "track": cómo reconocer cada fila; acá alcanza con su posición -->
-      @for (r of sw.rows(); track $index) {
-        <li><span>{{ r.label }}</span><b>{{ r.time }}</b></li>
-      }
-    </ol>
+    @if (isTeti()) {
+      <div class="row">
+        <label>Vuelta 1 (min)
+          <input type="number" min="1" max="180" inputmode="numeric" [value]="m1()" (input)="field(m1, $event)">
+        </label>
+        <label>Vuelta 2 (min)
+          <input type="number" min="0" max="180" inputmode="numeric" placeholder="opcional" [value]="m2()" (input)="field(m2, $event)">
+        </label>
+      </div>
+    } @else {
+      <label>Mililitros
+        <input class="big" type="number" min="1" max="500" inputmode="numeric" placeholder="ml" [value]="ml()" (input)="field(ml, $event)">
+      </label>
+    }
+
+    <div class="actions">
+      <button type="submit" class="btn primary" [disabled]="saving()">{{ saveLabel() }}</button>
+    </div>
+  </form>
+}
+
+<div class="actions under">
+  <button type="button" class="btn small" (click)="toggleManual()">{{ manualLabel() }}</button>
+  @if (choice() === 'teti') {
+    <button type="button" class="btn small ext" (click)="toggleExtract()">{{ extractLabel() }}</button>
   }
 </div>

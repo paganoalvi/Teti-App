@@ -1,23 +1,16 @@
-/* Los mismos estilos del cronómetro de la web actual */
+/* Selector "Toma de teti / Toma de leche de fórmula" (mismos estilos que la web) */
+.choice { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-bottom: 1rem; }
+.choice input { position: absolute; opacity: 0; }
+.choice label {
+  margin: 0; text-align: center; padding: .8rem; border-radius: 14px; border: 2px solid var(--line);
+  cursor: pointer; font-size: .95rem; line-height: 1.25;
+}
+#t-teti:checked + label { background: var(--pink-soft); border-color: var(--pink); color: var(--pink-ink); }
+#t-formula:checked + label { background: var(--blue-soft); border-color: var(--blue); color: var(--blue-ink); }
+.choice input:focus-visible + label { outline: 3px solid var(--blue); outline-offset: 2px; }
+
 .msg { margin: .2rem 0 .8rem; }
+.under { margin-bottom: 1rem; }
 
-.sw { text-align: center; }
-.sw-time {
-  font-size: 4rem; font-weight: 800; font-variant-numeric: tabular-nums;
-  line-height: 1.1; margin: .2rem 0 1rem;
-}
-.sw-main {
-  width: 100%; padding: 1.4rem; font: inherit; font-size: 1.4rem; font-weight: 800;
-  border-radius: 22px; border: 0; background: var(--pink); color: #4a1e2c; cursor: pointer;
-}
-.sw-main.on { background: var(--blue); color: #173a52; }
-
-.sw-row { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .7rem; }
-.sw-row .btn { padding: .9rem .4rem; }
-.sw-row .lap { grid-column: 1 / -1; padding: 1.1rem; font-size: 1.1rem; }
-
-.sw-laps { list-style: none; margin: 1rem 0 0; padding: 0; text-align: left; }
-.sw-laps li {
-  display: flex; justify-content: space-between; padding: .5rem 0;
-  border-top: 1px solid var(--line); font-variant-numeric: tabular-nums;
-}
+/* El campo de mililitros, grande y centrado */
+input.big { font-size: 1.6rem; text-align: center; font-weight: 800; }
