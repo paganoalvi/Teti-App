@@ -54,4 +54,9 @@ export class ApiService {
   weights(): Promise<Weight[]> {
     return firstValueFrom(this.http.get<Weight[]>(API_ROOT + 'weights'));
   }
+
+  /** Registra un peso. Si responde 409, ya existía uno con ese id (un reintento). */
+  addWeight(w: Weight): Promise<Weight> {
+    return firstValueFrom(this.http.post<Weight>(API_ROOT + 'weights', w));
+  }
 }

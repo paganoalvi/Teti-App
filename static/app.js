@@ -64,7 +64,7 @@ function syncType() {
   $('extractBtn').hidden = typeVal() !== 'teti' || ed;
   $('extractBtn').textContent = extract ? 'Volver al cronómetro' : 'Cargar leche extraída (ml)';
   $('manualBtn').hidden = ed;
-  $('manualBtn').textContent = t ? (manual ? 'Ocultar carga manual' : 'Cargar a mano') : (manual ? 'Usar la hora de ahora' : 'Fue en otro momento');
+  $('manualBtn').textContent = t ? (manual ? 'Ocultar carga manual' : 'Cargar a mano') : (manual ? 'Usar fecha de hoy' : 'Fue en otro momento');
   $('form').hidden = t && !manual && !ed;
   $('when').hidden = !(manual || ed);
   if (!ed) $('formTitle').textContent = t ? 'Toma de teti: carga manual' : k === 'formula' ? 'Toma de leche de fórmula' : 'Leche de pecho extraída';
@@ -385,22 +385,25 @@ const slug = t => (t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase
 const keyOf = r => [r.date, r.type, r.start, r.type === 'teti' ? r.end : '', r.type === 'teti' ? '' : r.ml].join('|');
 const hash = t => { let h = 2166136261; for (let i = 0; i < t.length; i++) { h ^= t.charCodeAt(i); h = Math.imul(h, 16777619); } return (h >>> 0).toString(36); };
 
-function toCSV(rows) {
+function toCSV(rows, ws = []) {
   const list = [...rows].sort((a, b) => (a.date + a.start).localeCompare(b.date + b.start));
   const nl = Math.max(2, ...list.map(r => (r.laps ? r.laps.length : 0)));
   const head = ['Fecha', 'Tipo', 'Hora de inicio', 'Hora de fin', 'Duración (min)',
-    ...Array.from({ length: nl }, (_, i) => `Vuelta ${i + 1} (min)`), 'Mililitros'];
+    ...Array.from({ length: nl }, (_, i) => `Vuelta ${i + 1} (min)`), 'Mililitros', 'Peso (kg)'];
   const lines = list.map(r => {
     const t = r.type === 'teti', laps = (t && r.laps) || [];
     return [r.date, TIPO[r.type] || r.type, r.start, t ? r.end : '', t ? dur(r) : '',
-      ...Array.from({ length: nl }, (_, i) => laps[i] ? Math.max(1, Math.round(laps[i] / 60)) : ''), t ? '' : r.ml];
+      ...Array.from({ length: nl }, (_, i) => laps[i] ? Math.max(1, Math.round(laps[i] / 60)) : ''), t ? '' : r.ml, ''];
   });
+  const wl = [...ws].sort((a, b) => (a.date + a.time).localeCompare(b.date + b.time))
+    .map(w => [w.date, 'Peso', '', '', '', ...Array.from({ length: nl }, () => ''), '', kg3(w.grams)]);
+  lines.push(...wl);
   return '﻿' + [head, ...lines].map(l => l.map(csvCell).join(';')).join('\r\n') + '\r\n';
 }
 $('exportBtn').onclick = () => {
-  if (!data.length) { alert('Todavía no hay tomas para descargar.'); return; }
+  if (!data.length && !weights.length) { alert('Todavía no hay datos para descargar.'); return; }
   const a = document.createElement('a');
-  a.href = URL.createObjectURL(new Blob([toCSV(data)], { type: 'text/csv;charset=utf-8' }));
+  a.href = URL.createObjectURL(new Blob([toCSV(data, weights)], { type: 'text/csv;charset=utf-8' }));
   a.download = `teti-${slug(baby && baby.name) || 'app'}-${todayStr()}.csv`;
   document.body.appendChild(a); a.click(); a.remove();
   setTimeout(() => URL.revokeObjectURL(a.href), 4000);
@@ -424,16 +427,21 @@ function parseCSV(text) {
 function fromCSV(rows) {
   const norm = t => String(t || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
   const head = (rows[0] || []).map(norm), col = n => head.indexOf(n);
-  const [cF, cT, cI, cE, cM] = ['fecha', 'tipo', 'hora de inicio', 'hora de fin', 'mililitros'].map(col);
+  const [cF, cT, cI, cE, cM, cP] = ['fecha', 'tipo', 'hora de inicio', 'hora de fin', 'mililitros', 'peso (kg)'].map(col);
   const cL = head.map((h, i) => /^vuelta \d+/.test(h) ? i : -1).filter(i => i >= 0);
   if (cF < 0 || cT < 0 || cI < 0) throw new Error('columnas');
   const fixT = t => { const m = /^(\d{1,2}):(\d{2})/.exec(String(t || '').trim()); return m && +m[1] < 24 && +m[2] < 60 ? `${pad(+m[1])}:${m[2]}` : null; };
   const fixD = t => { t = String(t || '').trim(); let m = /^(\d{4})-(\d{2})-(\d{2})$/.exec(t); if (m) return t;
     m = /^(\d{1,2})\/(\d{1,2})\/(\d{4})$/.exec(t); return m ? `${m[3]}-${pad(+m[2])}-${pad(+m[1])}` : null; };
   const num = t => { const n = parseInt(String(t || '').trim().replace(',', '.'), 10); return Number.isFinite(n) ? n : 0; };
-  const recs = []; let skipped = 0;
+  const recs = [], wrecs = []; let skipped = 0;
   rows.slice(1).forEach(r => {
     const date = fixD(r[cF]), start = fixT(r[cI]), k = norm(r[cT]);
+    if (k.startsWith('peso')) {
+      const kg = parseFloat(String(cP >= 0 ? r[cP] : '').trim().replace(',', '.')), grams = Math.round(kg * 1000);
+      if (!date || !(grams >= 300 && grams <= 30000)) { skipped++; return; }
+      wrecs.push({ id: 'csv-w-' + hash(date + '|' + grams), date, time: '12:00', grams }); return;
+    }
     const type = k.startsWith('teti') ? 'teti' : k.startsWith('formula') ? 'formula' : k.includes('extra') ? 'extraida' : null;
     if (!date || !start || !type) { skipped++; return; }
     let rec;
@@ -451,24 +459,33 @@ function fromCSV(rows) {
     rec.id = 'csv-' + hash(keyOf(rec));
     recs.push(rec);
   });
-  return { recs, skipped };
+  return { recs, wrecs, skipped };
 }
 $('importFile').onchange = async e => {
   const file = e.target.files[0]; e.target.value = '';
   if (!file) return;
   try {
     const text = (await file.text()).replace(/^﻿/, '');
-    let recs, skipped = 0, dups = 0;
+    let recs, wrecs = [], skipped = 0, dups = 0;
     if (text.trimStart().startsWith('[')) { recs = JSON.parse(text); if (!Array.isArray(recs)) throw 0; }   // copias viejas en JSON
     else {
-      ({ recs, skipped } = fromCSV(parseCSV(text)));
+      ({ recs, wrecs, skipped } = fromCSV(parseCSV(text)));
       const have = new Set(data.map(keyOf));
       const nuevas = recs.filter(r => !have.has(keyOf(r))); dups = recs.length - nuevas.length; recs = nuevas;
+      const haveW = new Set(weights.map(w => w.date + '|' + w.grams));
+      const nw = wrecs.filter(w => !haveW.has(w.date + '|' + w.grams));
+      dups += wrecs.length - nw.length; wrecs = nw;
     }
-    if (!recs.length) { alert('No hay tomas nuevas para importar.' + (dups ? ` ${dups} ya ${dups === 1 ? 'estaba cargada' : 'estaban cargadas'}.` : '') + (skipped ? ` ${skipped} ${skipped === 1 ? 'fila tenía' : 'filas tenían'} datos incompletos.` : '')); return; }
-    await api('feedings/bulk', 'POST', recs);
+    const yaEst = dups ? ` ${dups} ya ${dups === 1 ? 'estaba cargado' : 'estaban cargados'}.` : '';
+    const omit = skipped ? ` Se ${skipped === 1 ? 'omitió 1 fila' : `omitieron ${skipped} filas`} con datos incompletos.` : '';
+    if (!recs.length && !wrecs.length) { alert('No hay datos nuevos para importar.' + yaEst + omit); return; }
+    if (recs.length) await api('feedings/bulk', 'POST', recs);
+    for (const w of wrecs) { try { await api('weights', 'POST', w); } catch (err) { if (err.message !== '409') throw err; } }
     await load(); renderStats();
-    alert((recs.length === 1 ? 'Se importó 1 toma.' : `Se importaron ${recs.length} tomas.`) + (dups ? ` ${dups} ya ${dups === 1 ? 'estaba cargada' : 'estaban cargadas'}.` : '') + (skipped ? ` Se ${skipped === 1 ? 'omitió 1 fila' : `omitieron ${skipped} filas`} con datos incompletos.` : ''));
+    const partes = [];
+    if (recs.length) partes.push(recs.length === 1 ? '1 toma' : `${recs.length} tomas`);
+    if (wrecs.length) partes.push(wrecs.length === 1 ? '1 peso' : `${wrecs.length} pesos`);
+    alert('Se importó ' + partes.join(' y ') + '.' + yaEst + omit);
   } catch { alert('El archivo no es una copia válida'); }
 };
 
@@ -480,18 +497,18 @@ function wSync() {
   const open = wManual || wEditId;
   $('wWhen').hidden = !open;
   $('wSave').textContent = wEditId ? 'Guardar cambios' : wManual ? 'Guardar peso' : 'Registrar ahora';
-  $('wManual').textContent = wManual ? 'Usar la hora de ahora' : 'Fue en otro momento';
+  $('wManual').textContent = wManual ? 'Usar fecha actual' : 'Fue en otro momento';
   $('wManual').hidden = !!wEditId;
   $('wCancel').hidden = !wEditId;
   $('wTitle').textContent = wEditId ? 'Editar peso' : 'Registrar peso';
 }
 function wReset() {
   wEditId = null; wManual = false; $('wkg').value = '';
-  $('wdate').value = todayStr(); $('wtime').value = nowTime(); wSync();
+  $('wdate').value = todayStr(); wSync();
 }
 $('wManual').onclick = () => {
   wManual = !wManual;
-  if (wManual) { $('wdate').value = todayStr(); $('wtime').value = nowTime(); }
+  if (wManual) $('wdate').value = todayStr();
   wSync();
 };
 $('wCancel').onclick = wReset;
@@ -501,8 +518,12 @@ $('wForm').onsubmit = async e => {
   if (!isFinite(kg) || grams < 300 || grams > 30000) { wSay('Ingresá un peso entre 0,300 y 30 kg.'); return; }
   if (Math.abs(kg * 1000 - grams) > 1e-6) { wSay('Usá hasta 3 decimales (por ejemplo 3,456).'); return; }
   const open = wManual || wEditId;
-  const date = open ? $('wdate').value : todayStr(), time = open ? $('wtime').value : nowTime();
-  if (!date || !time) { wSay('Completá fecha y hora.'); return; }
+  const date = open ? $('wdate').value : todayStr();
+  if (!date) { wSay('Completá la fecha.'); return; }
+  if (date > todayStr()) { wSay('La fecha no puede ser futura.'); return; }
+  // La hora no se muestra: sirve solo para ordenar varios pesos del mismo día.
+  const old = wEditId && weights.find(x => x.id === wEditId);
+  const time = old ? old.time : date === todayStr() ? nowTime() : '12:00';
   const rec = { id: wEditId || newId(), date, time, grams };
   try { await api(wEditId ? 'weights/' + wEditId : 'weights', wEditId ? 'PUT' : 'POST', rec); }
   catch { wSay('No se pudo guardar. Revisá la conexión.'); return; }
@@ -511,7 +532,7 @@ $('wForm').onsubmit = async e => {
 function wEdit(id) {
   const w = weights.find(x => x.id === id); if (!w) return;
   wEditId = id; wManual = false;
-  $('wkg').value = (w.grams / 1000).toFixed(3); $('wdate').value = w.date; $('wtime').value = w.time; wSync();
+  $('wkg').value = kg3(w.grams); $('wdate').value = w.date; wSync();
   document.querySelector('.tab[data-tab=weight]').click();
   window.scrollTo({ top: 0, behavior: 'smooth' });
 }
@@ -523,7 +544,7 @@ async function wDel(id) {
 function wItemHTML(w, prev) {
   let delta = '';
   if (prev) { const d = w.grams - prev.grams; delta = ` · ${d >= 0 ? '+' : '−'}${Math.abs(d)} g`; }
-  return `<li class="item"><span class="dot peso">kg</span><div class="main"><b>${kg3(w.grams)} kg</b><span>${fmtDate(w.date)} · ${w.time}${delta}</span></div>` +
+  return `<li class="item"><span class="dot peso">kg</span><div class="main"><b>${kg3(w.grams)} kg</b><span>${fmtDate(w.date)}${delta}</span></div>` +
     `<button data-wedit="${w.id}">Editar</button><button class="del" data-wdel="${w.id}">Borrar</button></li>`;
 }
 function wRows(list, n) {

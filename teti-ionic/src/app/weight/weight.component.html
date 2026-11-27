@@ -1,0 +1,22 @@
+<form class="card" autocomplete="off" (submit)="submit($event)">
+  <h2>Registrar peso</h2>
+
+  <label>Peso en kg
+    <input class="big" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="3,456"
+           [value]="kg()" (input)="input($event, 'kg')">
+  </label>
+
+  @if (manual()) {
+    <label>Fecha <input type="date" [max]="today()" [value]="date()" (input)="input($event, 'date')"></label>
+  }
+
+  <div class="actions">
+    <button type="submit" class="btn primary" [disabled]="saving()">{{ saveLabel() }}</button>
+  </div>
+
+  <p class="msg" role="status">{{ msg() }}</p>
+
+  <div class="actions under">
+    <button type="button" class="btn" (click)="toggleManual()">{{ manualLabel() }}</button>
+  </div>
+</form>

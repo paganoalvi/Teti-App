@@ -7,6 +7,7 @@ import { DataService } from '../core/data.service';
 import { heroState } from '../core/feeding';
 import { ThemeService } from '../core/theme.service';
 import { EntryComponent } from '../entry/entry.component';
+import { WeightComponent } from '../weight/weight.component';
 import { WelcomeComponent } from '../welcome/welcome.component';
 
 type Tab = 'entry' | 'weight' | 'stats';
@@ -15,7 +16,7 @@ type Tab = 'entry' | 'weight' | 'stats';
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent, EntryComponent],
+  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent, EntryComponent, WeightComponent],
 })
 export class HomePage {
   readonly theme = inject(ThemeService);

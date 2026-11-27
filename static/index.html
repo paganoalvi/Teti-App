@@ -107,11 +107,10 @@
   <form id="wForm" class="card" autocomplete="off">
     <h2 id="wTitle">Registrar peso</h2>
     <label>Peso en kg
-      <input type="number" id="wkg" step="any" min="0.3" max="30" inputmode="decimal" placeholder="3,456" required>
+      <input type="text" id="wkg" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="3,456" required>
     </label>
-    <div class="row" id="wWhen" hidden>
+    <div id="wWhen" hidden>
       <label>Fecha<input type="date" id="wdate"></label>
-      <label>Hora<input type="time" id="wtime"></label>
     </div>
     <div class="actions">
       <button type="submit" class="btn primary" id="wSave">Registrar ahora</button>
@@ -167,7 +166,7 @@
 
   <div class="card">
     <h2>Copia de seguridad</h2>
-    <p class="hint">Los datos se guardan en el servidor. Descargá una copia de vez en cuando: es un archivo CSV que se abre en Excel o Google Sheets.</p>
+    <p class="hint">Los datos se guardan en el servidor. Descargá una copia de vez en cuando (incluye tomas y pesos): es un archivo CSV que se abre en Excel o Google Sheets.</p>
     <div class="actions">
       <button class="btn" id="exportBtn">Descargar copia (CSV)</button>
       <label class="btn" for="importFile">Importar copia</label>
@@ -209,6 +208,7 @@
   <div class="head"><h2>Ayuda</h2><button type="button" class="btn small" data-close>Cerrar</button></div>
   <p>Usá el cronómetro para teti o cargá los ml de fórmula. “Última toma” cuenta desde que empezó la toma de la primera teta, y la próxima se estima 3 horas después.</p>
   <p>Para más ayuda o sugerencias: <a href="mailto:alva@paganoalvaro.dev">alva@paganoalvaro.dev</a></p>
+  <p>Código fuente: <a href="https://github.com/paganoalvi/Teti-App" target="_blank" rel="noopener noreferrer">github.com/paganoalvi/Teti-App</a></p>
 </dialog>
 
 <dialog id="infoDlg" class="dlg">
