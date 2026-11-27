@@ -3,7 +3,7 @@
  * convierte lo que escribió la persona en una toma lista para mandar, o en un
  * mensaje de error. Misma lógica que static/app.js.
  */
-import { Feeding, FeedingType, hhmm, pad, toMin, ymd } from './feeding';
+import { Feeding, FeedingType, hhmm, pad, span, toMin, ymd } from './feeding';
 
 /** Suma minutos a una hora "HH:MM", dando la vuelta a medianoche (23:50 + 40 = 00:30). */
 export const addMin = (t: string, n: number): string => {
@@ -51,4 +51,22 @@ export function buildEntry(i: EntryInput, now: Date): EntryResult {
   const ml = int(i.ml);
   if (!(ml >= 1 && ml <= 500)) return fail('Escribí los mililitros (de 1 a 500).');
   return { ok: true, feeding: { date, type: i.kind, start, end: null, ml, laps: null } };
+}
+
+/** Al tocar "Editar": los valores del formulario a partir de una toma guardada (como edit() de app.js). */
+export function fieldsFrom(r: Feeding): {
+  choice: 'teti' | 'formula'; extract: boolean; date: string; start: string; m1: string; m2: string; ml: string;
+} {
+  const f = { choice: (r.type === 'formula' ? 'formula' : 'teti') as 'teti' | 'formula', extract: r.type === 'extraida',
+    date: r.date, start: r.start, m1: '', m2: '', ml: '' };
+  if (r.type === 'teti') {
+    // Si tenía más de 2 vueltas, la 2 suma todas las demás (el formulario tiene dos campos).
+    const l = r.laps && r.laps.length ? r.laps : [span(r) * 60];
+    const rest = l.slice(1).reduce((a, b) => a + b, 0);
+    f.m1 = String(Math.max(1, Math.round(l[0] / 60)));
+    f.m2 = rest ? String(Math.max(1, Math.round(rest / 60))) : '';
+  } else {
+    f.ml = String(r.ml ?? '');
+  }
+  return f;
 }

@@ -51,6 +51,14 @@ export class ApiService {
     return firstValueFrom(this.http.post<Feeding>(API_ROOT + 'feedings', f));
   }
 
+  updateFeeding(f: Feeding): Promise<Feeding> {
+    return firstValueFrom(this.http.put<Feeding>(API_ROOT + 'feedings/' + encodeURIComponent(f.id), f));
+  }
+
+  deleteFeeding(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(API_ROOT + 'feedings/' + encodeURIComponent(id)));
+  }
+
   weights(): Promise<Weight[]> {
     return firstValueFrom(this.http.get<Weight[]>(API_ROOT + 'weights'));
   }
@@ -58,5 +66,13 @@ export class ApiService {
   /** Registra un peso. Si responde 409, ya existía uno con ese id (un reintento). */
   addWeight(w: Weight): Promise<Weight> {
     return firstValueFrom(this.http.post<Weight>(API_ROOT + 'weights', w));
+  }
+
+  updateWeight(w: Weight): Promise<Weight> {
+    return firstValueFrom(this.http.put<Weight>(API_ROOT + 'weights/' + encodeURIComponent(w.id), w));
+  }
+
+  deleteWeight(id: string): Promise<unknown> {
+    return firstValueFrom(this.http.delete(API_ROOT + 'weights/' + encodeURIComponent(id)));
   }
 }

@@ -1,0 +1,106 @@
+<!-- ng-template: un pedazo de plantilla reutilizable; lo usamos para no repetir la barra de días -->
+<ng-template #dayNav>
+  <div class="daynav">
+    <button type="button" class="btn small" aria-label="Día anterior" (click)="move(-1)">‹</button>
+    <input type="date" aria-label="Día a mostrar" [value]="date()" (change)="pick($event)">
+    <button type="button" class="btn small" aria-label="Día siguiente" (click)="move(1)">›</button>
+    <button type="button" class="btn small" (click)="today()">Hoy</button>
+  </div>
+</ng-template>
+
+<!-- Filas de pesos: las usa la tarjeta y el historial -->
+<ng-template #weightList let-rows>
+  <ul class="list">
+    @for (row of rows; track row.w.id) {
+      <li class="item">
+        <span class="dot peso">kg</span>
+        <div class="main"><b>{{ row.kg }} kg</b><span>{{ row.day }}{{ row.delta }}</span></div>
+        <button type="button" (click)="editWeight(row.w)">Editar</button>
+        <button type="button" class="del" (click)="deleteWeight(row.w)">Borrar</button>
+      </li>
+    }
+  </ul>
+</ng-template>
+
+<div class="card">
+  <div class="head">
+    <h2>Últimas 4 tomas</h2>
+    <button type="button" class="btn small" (click)="fullOpen.set(true)">Ver historial completo</button>
+  </div>
+  <ng-container [ngTemplateOutlet]="dayNav" />
+  @if (recent().length) {
+    <app-feeding-list [items]="recent()" (edit)="editFeeding($event)" (remove)="deleteFeeding($event)" />
+  } @else {
+    <p class="empty">{{ emptyText() }}</p>
+  }
+</div>
+
+<div class="card">
+  <div class="head"><h2>{{ metricsTitle() }}</h2></div>
+  <ng-container [ngTemplateOutlet]="dayNav" />
+  <div class="metrics">
+    @for (m of metrics(); track m.l) {
+      <div [class]="'m ' + m.c"><b>{{ m.v }}</b><span>{{ m.l }}</span></div>
+    }
+  </div>
+  <p class="hint after">Una toma de teti cuenta todas sus vueltas juntas (teta 1 + teta 2).</p>
+</div>
+
+<div class="card">
+  <h2>{{ chartsTitle() }}</h2>
+  <h3>Tomas por día</h3>
+  <app-bar-chart [labels]="week().labels" [series]="week().tomas" [colors]="colorsTomas" [names]="namesTomas" ariaLabel="Tomas por día" />
+  <h3>Minutos de teti</h3>
+  <app-bar-chart [labels]="week().labels" [series]="week().min" [colors]="colorsMin" [names]="namesMin" ariaLabel="Minutos de teti por día" />
+  <h3>Mililitros por día (fórmula y leche extraída)</h3>
+  <app-bar-chart [labels]="week().labels" [series]="week().ml" [colors]="colorsMl" [names]="namesMl" ariaLabel="Mililitros por día" />
+</div>
+
+<div class="card">
+  <div class="head">
+    <h2>Peso</h2>
+    <button type="button" class="btn small" (click)="wFullOpen.set(true)">Ver historial completo</button>
+  </div>
+  @if (weights4().length) {
+    <ng-container [ngTemplateOutlet]="weightList" [ngTemplateOutletContext]="{ $implicit: weights4() }" />
+    <h3>Evolución del peso</h3>
+    <app-line-chart [weights]="data.weights()" />
+  } @else {
+    <p class="empty">Todavía no hay pesos cargados.</p>
+  }
+</div>
+
+<!-- ion-modal: ventana emergente de Ionic. [isOpen] la abre; (didDismiss) avisa cuando se cerró
+     (con el botón, tocando afuera o con el gesto "atrás" del celular). -->
+<ion-modal [isOpen]="fullOpen()" (didDismiss)="fullOpen.set(false)">
+  <ng-template>
+    <ion-content class="sheet">
+      <div class="head">
+        <h2>Historial completo</h2>
+        <button type="button" class="btn small" (click)="fullOpen.set(false)">Cerrar</button>
+      </div>
+      @for (g of fullByDay(); track g.day) {
+        <div class="dayh">{{ g.label }}</div>
+        <app-feeding-list [items]="g.items" (edit)="editFeeding($event)" (remove)="deleteFeeding($event)" />
+      } @empty {
+        <p class="empty">Sin registros.</p>
+      }
+    </ion-content>
+  </ng-template>
+</ion-modal>
+
+<ion-modal [isOpen]="wFullOpen()" (didDismiss)="wFullOpen.set(false)">
+  <ng-template>
+    <ion-content class="sheet">
+      <div class="head">
+        <h2>Historial de peso</h2>
+        <button type="button" class="btn small" (click)="wFullOpen.set(false)">Cerrar</button>
+      </div>
+      @if (weightsAll().length) {
+        <ng-container [ngTemplateOutlet]="weightList" [ngTemplateOutletContext]="{ $implicit: weightsAll() }" />
+      } @else {
+        <p class="empty">Todavía no hay pesos cargados.</p>
+      }
+    </ion-content>
+  </ng-template>
+</ion-modal>

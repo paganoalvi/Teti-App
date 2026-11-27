@@ -1,22 +1,28 @@
 <form class="card" autocomplete="off" (submit)="submit($event)">
-  <h2>Registrar peso</h2>
+  <h2>{{ title() }}</h2>
 
+  <!-- type="text" + inputmode="decimal": teclado numérico con coma o punto (también en iPhone) -->
   <label>Peso en kg
     <input class="big" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="3,456"
            [value]="kg()" (input)="input($event, 'kg')">
   </label>
 
-  @if (manual()) {
+  @if (showDate()) {
     <label>Fecha <input type="date" [max]="today()" [value]="date()" (input)="input($event, 'date')"></label>
   }
 
   <div class="actions">
     <button type="submit" class="btn primary" [disabled]="saving()">{{ saveLabel() }}</button>
+    @if (editing()) {
+      <button type="button" class="btn" (click)="cancel()">Cancelar</button>
+    }
   </div>
 
   <p class="msg" role="status">{{ msg() }}</p>
 
-  <div class="actions under">
-    <button type="button" class="btn" (click)="toggleManual()">{{ manualLabel() }}</button>
-  </div>
+  @if (!editing()) {
+    <div class="actions under">
+      <button type="button" class="btn" (click)="toggleManual()">{{ manualLabel() }}</button>
+    </div>
+  }
 </form>

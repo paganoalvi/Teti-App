@@ -1,12 +1,13 @@
-import { Component, computed, inject, signal } from '@angular/core';
+import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { ApiService, statusOf } from '../core/api.service';
 import { DataService } from '../core/data.service';
+import { EditService } from '../core/edit.service';
 import { ymd } from '../core/feeding';
 import { newId } from '../core/ids';
-import { buildWeight } from '../core/weight-form';
+import { buildWeight, kg3 } from '../core/weight-form';
 
-/** Pestaña "Peso": registrar el peso ahora o en otra fecha. (La edición llega con las listas, en la fase 3.) */
+/** Pestaña "Peso": registrar el peso ahora o en otra fecha, y editar uno guardado. */
 @Component({
   selector: 'app-weight',
   templateUrl: 'weight.component.html',
@@ -15,6 +16,10 @@ import { buildWeight } from '../core/weight-form';
 export class WeightComponent {
   private readonly api = inject(ApiService);
   private readonly data = inject(DataService);
+  private readonly edit = inject(EditService);
+
+  /** El peso que se está editando (lo pone el Resumen), o null. */
+  readonly editing = this.edit.weight;
 
   readonly kg = signal('');
   readonly manual = signal(false);
@@ -25,8 +30,21 @@ export class WeightComponent {
   private msgTimer?: ReturnType<typeof setTimeout>;
   private pendingId: string | null = null;
 
-  readonly saveLabel = computed(() => (this.manual() ? 'Guardar peso' : 'Registrar ahora'));
+  readonly title = computed(() => (this.editing() ? 'Editar peso' : 'Registrar peso'));
+  readonly showDate = computed(() => this.manual() || !!this.editing());
+  readonly saveLabel = computed(() =>
+    this.editing() ? 'Guardar cambios' : this.manual() ? 'Guardar peso' : 'Registrar ahora');
   readonly manualLabel = computed(() => (this.manual() ? 'Usar fecha actual' : 'Fue en otro momento'));
+
+  constructor() {
+    effect(() => {
+      const w = this.editing();
+      if (w) untracked(() => {
+        this.kg.set(kg3(w.grams)); this.date.set(w.date); this.manual.set(false); this.msg.set('');
+        this.today.set(ymd(new Date()));
+      });
+    });
+  }
 
   private say(t: string): void {
     clearTimeout(this.msgTimer);
@@ -45,21 +63,36 @@ export class WeightComponent {
     this.pendingId = null;
   }
 
+  cancel(): void {
+    this.edit.clear();
+    this.reset();
+  }
+
+  private reset(): void {
+    this.kg.set(''); this.manual.set(false); this.date.set(ymd(new Date())); this.pendingId = null;
+  }
+
   async submit(ev: Event): Promise<void> {
     ev.preventDefault();
     if (this.saving()) return;
-    const r = buildWeight({ kg: this.kg(), manual: this.manual(), date: this.date() }, new Date());
+    const editing = this.editing();
+    const r = buildWeight({ kg: this.kg(), manual: this.manual(), date: this.date() }, new Date(), editing ?? undefined);
     if (!r.ok) { this.say(r.error); return; }
 
-    this.pendingId ??= newId();
     this.saving.set(true);
     try {
-      try {
-        await this.api.addWeight({ id: this.pendingId, ...r.weight });
-      } catch (e) {
-        if (statusOf(e) !== 409) throw e;   // ya se había guardado
+      if (editing) {
+        await this.api.updateWeight({ id: editing.id, ...r.weight });
+      } else {
+        this.pendingId ??= newId();
+        try {
+          await this.api.addWeight({ id: this.pendingId, ...r.weight });
+        } catch (e) {
+          if (statusOf(e) !== 409) throw e;   // ya se había guardado
+        }
       }
-      this.kg.set(''); this.manual.set(false); this.date.set(ymd(new Date())); this.pendingId = null;
+      this.edit.clear();
+      this.reset();
       await this.data.load();
       this.say('Peso guardado ✓');
     } catch {

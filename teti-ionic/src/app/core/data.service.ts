@@ -2,6 +2,7 @@ import { Injectable, inject, signal } from '@angular/core';
 
 import { ApiService, Weight, statusOf } from './api.service';
 import { BabyStore } from './baby.store';
+import { EditService } from './edit.service';
 import { Feeding } from './feeding';
 import { StopwatchStore } from './stopwatch.store';
 
@@ -14,6 +15,7 @@ export class DataService {
   private readonly api = inject(ApiService);
   private readonly store = inject(BabyStore);
   private readonly stopwatch = inject(StopwatchStore);
+  private readonly edit = inject(EditService);
 
   readonly feedings = signal<Feeding[]>([]);
   readonly weights = signal<Weight[]>([]);
@@ -52,7 +54,8 @@ export class DataService {
   leave(msg = ''): void {
     this.stop();
     this.store.set(null);
-    this.stopwatch.reset();     // un cronómetro a medias no pasa al próximo bebé (igual que la web)
+    this.stopwatch.reset();
+    this.edit.clear();     // un cronómetro a medias no pasa al próximo bebé (igual que la web)
     this.feedings.set([]);
     this.weights.set([]);
     this.offline.set(false);

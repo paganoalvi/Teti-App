@@ -95,3 +95,37 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outl
 
 .card, ion-content { transition: background-color .25s ease, color .25s ease; }
 @media (prefers-reduced-motion: reduce) { .card, ion-content { transition: none; } }
+
+/* ---------- 4. Colores de los gráficos ----------
+   Más intensos que los pastel de la interfaz: contra el fondo de la tarjeta tienen
+   contraste de al menos 3:1 y se distinguen entre sí también con daltonismo.
+   (Verificados con un validador de paletas: ΔE, lightness, chroma y contraste.) */
+:root {
+  --bar-teti: #e0648a;
+  --bar-formula: #1f6fae;
+  --bar-extraida: #9b7fe0;
+}
+:root[data-theme=dark] {
+  --bar-teti: #e0648a;
+  --bar-formula: #2a72b5;
+  --bar-extraida: #a48aea;
+}
+
+/* ---------- 5. Listas (tomas y pesos), compartidas por varias pantallas ---------- */
+.list { list-style: none; margin: 0; padding: 0; }
+.item { display: flex; align-items: center; gap: .7rem; padding: .65rem 0; border-top: 1px solid var(--line); }
+.item:first-child { border-top: 0; }
+.item .main { flex: 1; min-width: 0; }
+.item .main b { display: block; }
+.item .main span { color: var(--muted); font-size: .85rem; }
+.item button {
+  border: 0; background: none; font: inherit; font-size: .85rem; font-weight: 700;
+  color: var(--blue-ink); cursor: pointer; padding: .3rem;
+}
+.item button.del { color: var(--pink-ink); }
+
+.dot { width: 2.4rem; height: 2.4rem; border-radius: 50%; display: grid; place-items: center; font-weight: 800; font-size: .8rem; flex: none; }
+.dot.teti { background: var(--pink-soft); color: var(--pink-ink); }
+.dot.formula { background: var(--blue-soft); color: var(--blue-ink); }
+.dot.extraida { background: var(--lilac-soft); color: var(--lilac-ink); }
+.dot.peso { background: var(--cream); color: var(--ink); border: 2px solid var(--line); font-size: .7rem; }

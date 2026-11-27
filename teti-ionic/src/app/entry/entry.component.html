@@ -7,7 +7,7 @@
 
 <p class="msg" role="status">{{ msg() }}</p>
 
-@if (isTeti()) {
+@if (showStopwatch()) {
   <app-stopwatch-card (message)="say($event)" />
 }
 
@@ -15,7 +15,7 @@
   <form class="card" autocomplete="off" (submit)="submit($event)">
     <h2>{{ title() }}</h2>
 
-    @if (manual()) {
+    @if (showWhen()) {
       <div class="row">
         <label>Fecha <input type="date" [value]="date()" (input)="field(date, $event)"></label>
         <label>Hora de inicio <input type="time" [value]="start()" (input)="field(start, $event)"></label>
@@ -39,13 +39,18 @@
 
     <div class="actions">
       <button type="submit" class="btn primary" [disabled]="saving()">{{ saveLabel() }}</button>
+      @if (isEdit()) {
+        <button type="button" class="btn" (click)="cancelEdit()">Cancelar edición</button>
+      }
     </div>
   </form>
 }
 
-<div class="actions under">
-  <button type="button" class="btn small" (click)="toggleManual()">{{ manualLabel() }}</button>
-  @if (choice() === 'teti') {
-    <button type="button" class="btn small ext" (click)="toggleExtract()">{{ extractLabel() }}</button>
-  }
-</div>
+@if (!isEdit()) {
+  <div class="actions under">
+    <button type="button" class="btn small" (click)="toggleManual()">{{ manualLabel() }}</button>
+    @if (choice() === 'teti') {
+      <button type="button" class="btn small ext" (click)="toggleExtract()">{{ extractLabel() }}</button>
+    }
+  </div>
+}

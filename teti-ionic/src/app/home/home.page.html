@@ -50,10 +50,7 @@
           <app-weight />
         }
         @case ('stats') {
-          <div class="card">
-            <h2>Resumen</h2>
-            <p class="hint">Fase 3. Por ahora: {{ data.feedings().length }} tomas y {{ data.weights().length }} pesos cargados.</p>
-          </div>
+          <app-stats />
         }
       }
     }

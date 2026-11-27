@@ -1,4 +1,4 @@
-import { EntryInput, addMin, buildEntry } from './entry-form';
+import { EntryInput, addMin, buildEntry, fieldsFrom } from './entry-form';
 
 const NOW = new Date(2026, 10, 27, 14, 35);   // 27/11/2026 14:35
 const base: EntryInput = { kind: 'teti', manual: true, date: '2026-11-26', start: '09:10', m1: '', m2: '', ml: '' };
@@ -47,5 +47,24 @@ describe('formulario de carga', () => {
   it('addMin da la vuelta al reloj', () => {
     expect(addMin('23:59', 2)).toBe('00:01');
     expect(addMin('10:00', 0)).toBe('10:00');
+  });
+});
+
+describe('editar: completar el formulario desde una toma', () => {
+  it('teti con dos vueltas', () => {
+    expect(fieldsFrom({ id: 'a', date: '2026-11-27', type: 'teti', start: '10:00', end: '10:25', laps: [600, 900] }))
+      .toEqual({ choice: 'teti', extract: false, date: '2026-11-27', start: '10:00', m1: '10', m2: '15', ml: '' });
+  });
+
+  it('teti con 3 vueltas: la vuelta 2 suma el resto; sin vueltas usa inicio → fin', () => {
+    expect(fieldsFrom({ id: 'a', date: '2026-11-27', type: 'teti', start: '10:00', end: '10:30', laps: [600, 600, 600] }).m2).toBe('20');
+    expect(fieldsFrom({ id: 'a', date: '2026-11-27', type: 'teti', start: '10:00', end: '10:20' }).m1).toBe('20');
+  });
+
+  it('fórmula y leche extraída', () => {
+    expect(fieldsFrom({ id: 'f', date: '2026-11-27', type: 'formula', start: '11:00', ml: 90 }))
+      .toEqual({ choice: 'formula', extract: false, date: '2026-11-27', start: '11:00', m1: '', m2: '', ml: '90' });
+    const e = fieldsFrom({ id: 'e', date: '2026-11-27', type: 'extraida', start: '12:00', ml: 60 });
+    expect([e.choice, e.extract, e.ml]).toEqual(['teti', true, '60']);
   });
 });

@@ -1,8 +1,9 @@
-import { Component, WritableSignal, computed, inject, signal } from '@angular/core';
+import { Component, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
 
 import { ApiService, statusOf } from '../core/api.service';
 import { DataService } from '../core/data.service';
-import { buildEntry } from '../core/entry-form';
+import { EditService } from '../core/edit.service';
+import { buildEntry, fieldsFrom } from '../core/entry-form';
 import { FeedingType, hhmm, ymd } from '../core/feeding';
 import { newId } from '../core/ids';
 import { StopwatchCardComponent } from './stopwatch-card.component';
@@ -22,6 +23,11 @@ type Choice = 'teti' | 'formula';
 export class EntryComponent {
   private readonly api = inject(ApiService);
   private readonly data = inject(DataService);
+  private readonly edit = inject(EditService);
+
+  /** La toma que se está editando (la pone el Resumen al tocar "Editar"), o null. */
+  readonly editing = this.edit.feeding;
+  readonly isEdit = computed(() => !!this.editing());
 
   readonly choice = signal<Choice>('teti');
   readonly manual = signal(false);    // teti: "Cargar a mano"; fórmula: "Fue en otro momento"
@@ -42,17 +48,37 @@ export class EntryComponent {
   readonly kind = computed<FeedingType>(() =>
     this.choice() === 'teti' && this.extract() ? 'extraida' : this.choice());
   readonly isTeti = computed(() => this.kind() === 'teti');
-  readonly showForm = computed(() => !this.isTeti() || this.manual());
+  readonly showStopwatch = computed(() => this.isTeti() && !this.isEdit());
+  readonly showForm = computed(() => !this.isTeti() || this.manual() || this.isEdit());
+  readonly showWhen = computed(() => this.manual() || this.isEdit());
   readonly title = computed(() =>
-    this.isTeti() ? 'Toma de teti: carga manual'
+    this.isEdit() ? 'Editar toma'
+    : this.isTeti() ? 'Toma de teti: carga manual'
     : this.kind() === 'formula' ? 'Toma de leche de fórmula' : 'Leche de pecho extraída');
-  readonly saveLabel = computed(() => (this.isTeti() || this.manual() ? 'Guardar toma' : 'Registrar ahora'));
+  readonly saveLabel = computed(() =>
+    this.isEdit() ? 'Guardar cambios' : this.isTeti() || this.manual() ? 'Guardar toma' : 'Registrar ahora');
   readonly manualLabel = computed(() =>
     this.isTeti() ? (this.manual() ? 'Ocultar carga manual' : 'Cargar a mano')
     : (this.manual() ? 'Usar fecha de hoy' : 'Fue en otro momento'));
   readonly extractLabel = computed(() => (this.extract() ? 'Volver al cronómetro' : 'Cargar leche extraída (ml)'));
 
   constructor() {
+    this.resetForm();
+    // Cuando el Resumen pide editar una toma, completar el formulario con sus datos.
+    effect(() => {
+      const f = this.editing();
+      if (f) untracked(() => {
+        const v = fieldsFrom(f);
+        this.choice.set(v.choice); this.extract.set(v.extract); this.manual.set(false);
+        this.date.set(v.date); this.start.set(v.start);
+        this.m1.set(v.m1); this.m2.set(v.m2); this.ml.set(v.ml);
+        this.msg.set('');
+      });
+    });
+  }
+
+  cancelEdit(): void {
+    this.edit.clear();
     this.resetForm();
   }
 
@@ -84,22 +110,28 @@ export class EntryComponent {
     ev.preventDefault();                 // que el navegador no recargue la página al enviar
     if (this.saving()) return;
     const r = buildEntry({
-      kind: this.kind(), manual: this.manual(), date: this.date(), start: this.start(),
+      kind: this.kind(), manual: this.manual() || this.isEdit(), date: this.date(), start: this.start(),
       m1: this.m1(), m2: this.m2(), ml: this.ml(),
     }, new Date());
     if (!r.ok) { this.say(r.error); return; }
 
-    this.pendingId ??= newId();
+    const editing = this.editing();
     this.saving.set(true);
     try {
-      try {
-        await this.api.addFeeding({ id: this.pendingId, ...r.feeding });
-      } catch (e) {
-        if (statusOf(e) !== 409) throw e;   // 409: ya se había guardado en un intento anterior
+      if (editing) {
+        await this.api.updateFeeding({ id: editing.id, ...r.feeding });   // PUT: misma toma, datos nuevos
+      } else {
+        this.pendingId ??= newId();
+        try {
+          await this.api.addFeeding({ id: this.pendingId, ...r.feeding });
+        } catch (e) {
+          if (statusOf(e) !== 409) throw e;   // 409: ya se había guardado en un intento anterior
+        }
       }
+      this.edit.clear();
       this.resetForm();
       await this.data.load();
-      this.say('Toma guardada ✓', 2500);
+      this.say(editing ? 'Toma actualizada ✓' : 'Toma guardada ✓', 2500);
     } catch {
       this.say('No se pudo guardar. Revisá la conexión e intentá de nuevo.', 0);
     } finally {

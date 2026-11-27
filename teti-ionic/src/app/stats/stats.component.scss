@@ -1,0 +1,24 @@
+/* Los mismos estilos del Resumen de la web actual.
+   (.list, .item y .dot están en teti.scss: los comparten varias listas.) */
+.head { display: flex; justify-content: space-between; align-items: center; gap: .6rem; flex-wrap: wrap; margin-bottom: .4rem; }
+.head h2 { margin: 0; }
+
+.daynav { display: flex; gap: .3rem; align-items: center; margin: .3rem 0 .6rem; }
+.daynav input { margin: 0; padding: .4rem .5rem; font-size: .85rem; flex: 1; min-width: 0; width: auto; }
+
+.metrics { display: grid; grid-template-columns: 1fr 1fr; gap: .6rem; margin-top: .6rem; }
+.m { border-radius: 14px; padding: .7rem .8rem; background: var(--cream); }
+.m.p { background: var(--pink-soft); }
+.m.b { background: var(--blue-soft); }
+.m.l { background: var(--lilac-soft); }
+.m b { display: block; font-size: 1.6rem; line-height: 1.1; }
+.m span { font-size: .8rem; color: var(--muted); }
+.hint.after { margin: .8rem 0 0; }
+
+/* Contenido de las ventanas emergentes */
+ion-content.sheet {
+  --background: var(--card);
+  --padding-start: 1.1rem; --padding-end: 1.1rem;
+  --padding-top: calc(1.1rem + env(safe-area-inset-top)); --padding-bottom: 1.1rem;
+}
+.dayh { margin: 1rem 0 .2rem; font-weight: 800; color: var(--muted); font-size: .85rem; }
