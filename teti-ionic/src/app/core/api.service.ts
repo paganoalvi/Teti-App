@@ -46,6 +46,11 @@ export class ApiService {
     return firstValueFrom(this.http.get<Feeding[]>(API_ROOT + 'feedings'));
   }
 
+  /** Crea una toma. Si responde 409, ya existía una con ese id (un reintento). */
+  addFeeding(f: Feeding): Promise<Feeding> {
+    return firstValueFrom(this.http.post<Feeding>(API_ROOT + 'feedings', f));
+  }
+
   weights(): Promise<Weight[]> {
     return firstValueFrom(this.http.get<Weight[]>(API_ROOT + 'weights'));
   }

@@ -1,0 +1,24 @@
+<p class="msg" role="status">{{ msg() }}</p>
+
+<div class="card sw">
+  <div class="sw-time" role="timer">{{ sw.clockText() }}</div>
+
+  <button type="button" class="sw-main" [class.on]="sw.running()" (click)="sw.toggle()">
+    {{ sw.mainLabel() }}
+  </button>
+
+  <div class="sw-row">
+    <button type="button" class="btn lap" [disabled]="!sw.canLap()" (click)="sw.lap()">Cambiar de teta</button>
+    <button type="button" class="btn blue" [disabled]="!sw.elapsedMs() || saving()" (click)="save()">Guardar</button>
+    <button type="button" class="btn" [disabled]="!sw.elapsedMs()" (click)="reset()">Reiniciar</button>
+  </div>
+
+  @if (sw.rows().length) {
+    <ol class="sw-laps">
+      <!-- @for necesita "track": cómo reconocer cada fila; acá alcanza con su posición -->
+      @for (r of sw.rows(); track $index) {
+        <li><span>{{ r.label }}</span><b>{{ r.time }}</b></li>
+      }
+    </ol>
+  }
+</div>

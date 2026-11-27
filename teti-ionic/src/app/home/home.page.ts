@@ -6,6 +6,7 @@ import { BabyStore } from '../core/baby.store';
 import { DataService } from '../core/data.service';
 import { heroState } from '../core/feeding';
 import { ThemeService } from '../core/theme.service';
+import { EntryComponent } from '../entry/entry.component';
 import { WelcomeComponent } from '../welcome/welcome.component';
 
 type Tab = 'entry' | 'weight' | 'stats';
@@ -14,7 +15,7 @@ type Tab = 'entry' | 'weight' | 'stats';
   selector: 'app-home',
   templateUrl: 'home.page.html',
   styleUrls: ['home.page.scss'],
-  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent],
+  imports: [IonHeader, IonContent, IonSegment, IonSegmentButton, IonLabel, WelcomeComponent, EntryComponent],
 })
 export class HomePage {
   readonly theme = inject(ThemeService);
