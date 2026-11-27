@@ -1,0 +1,7 @@
+{
+  "name": "teti-ionic",
+  "integrations": {
+    "capacitor": {}
+  },
+  "type": "angular-standalone"
+}

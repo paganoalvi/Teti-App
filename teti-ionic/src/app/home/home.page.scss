@@ -1,0 +1,49 @@
+/* Estilos SOLO de esta página. Angular los "encapsula": agrega un atributo único a
+   cada elemento de la plantilla para que estas reglas no se filtren a otras páginas.
+   Por eso, para mirar el tema que está en <html>, se usa :host-context(...). */
+
+.top {
+  position: relative;
+  background: linear-gradient(120deg, var(--pink-soft), var(--blue-soft));
+  /* env(safe-area-inset-top): espacio de la barra de estado/cámara en el celular */
+  padding: calc(1rem + env(safe-area-inset-top)) 1rem 0;
+}
+
+.babyname { text-align: center; font-size: .85rem; font-weight: 700; color: var(--muted); margin: -.4rem 0 .5rem; }
+
+/* Botones redondos de las esquinas */
+.ibtn {
+  position: absolute; top: calc(.75rem + env(safe-area-inset-top));
+  width: 2.4rem; height: 2.4rem; padding: 0; border-radius: 50%;
+  border: 2px solid var(--ibtn-line); background: var(--ibtn-bg); color: var(--ink);
+  cursor: pointer; display: grid; place-items: center;
+}
+.ibtn.l { left: 1rem; }
+.ibtn.r { right: 1rem; }
+.ibtn svg { display: block; }
+
+/* Sol y luna: uno se transforma en el otro */
+.themebtn svg { grid-area: 1 / 1; }
+.themebtn .moon { opacity: 0; transform: rotate(-70deg) scale(.4); }
+:host-context([data-theme=dark]) .themebtn .sun { opacity: 0; transform: rotate(70deg) scale(.4); }
+:host-context([data-theme=dark]) .themebtn .moon { opacity: 1; transform: none; }
+@media (prefers-reduced-motion: no-preference) {
+  .themebtn svg { transition: transform .4s ease, opacity .3s ease; }
+}
+
+/* Pestañas de arriba con ion-segment, dibujadas como las de la web actual */
+ion-segment.tabs {
+  --background: transparent;
+  max-width: 640px; margin: 0 auto;
+}
+ion-segment-button {
+  --background-checked: var(--cream);
+  --color: var(--muted);
+  --color-checked: var(--ink);
+  --border-radius: 14px 14px 0 0;
+  --padding-top: .65rem; --padding-bottom: .65rem;
+  min-height: 0;
+  font-weight: 700; font-size: 1rem;
+  text-transform: none; letter-spacing: normal;
+}
+ion-segment-button::part(indicator) { display: none; }   // sin la rayita de Material

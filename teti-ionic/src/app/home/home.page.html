@@ -1,0 +1,52 @@
+<ion-header class="ion-no-border">
+  <div class="top">
+    <button type="button" class="ibtn l themebtn" (click)="theme.toggle()"
+            [attr.aria-label]="themeLabel()" [title]="themeLabel()" [attr.aria-pressed]="theme.isDark()">
+      <svg class="sun" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="4"/><path d="M12 2v2.5M12 19.5V22M2 12h2.5M19.5 12H22M4.9 4.9l1.8 1.8M17.3 17.3l1.8 1.8M4.9 19.1l1.8-1.8M17.3 6.7l1.8-1.8"/></svg>
+      <svg class="moon" viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 14.2A8.5 8.5 0 0 1 9.8 4a8.5 8.5 0 1 0 10.2 10.2z"/></svg>
+    </button>
+
+    <button type="button" class="ibtn r" aria-label="Configuración" title="Configuración">
+      <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M10.40 5.60 L10.50 2.52 L13.50 2.52 L13.60 5.60 L15.40 6.34 L17.64 4.23 L19.77 6.36 L17.66 8.60 L18.40 10.40 L21.48 10.50 L21.48 13.50 L18.40 13.60 L17.66 15.40 L19.77 17.64 L17.64 19.77 L15.40 17.66 L13.60 18.40 L13.50 21.48 L10.50 21.48 L10.40 18.40 L8.60 17.66 L6.36 19.77 L4.23 17.64 L6.34 15.40 L5.60 13.60 L2.52 13.50 L2.52 10.50 L5.60 10.40 L6.34 8.60 L4.23 6.36 L6.36 4.23 L8.60 6.34 Z"/><circle cx="12" cy="12" r="3"/></svg>
+    </button>
+
+    <h1>Teti App</h1>
+    @if (babyName()) {
+      <div class="babyname">{{ babyName() }}</div>
+    }
+
+    <ion-segment class="tabs" [value]="tab()" (ionChange)="onTab($event)">
+      <ion-segment-button value="entry"><ion-label>Cargar toma</ion-label></ion-segment-button>
+      <ion-segment-button value="weight"><ion-label>Peso</ion-label></ion-segment-button>
+      <ion-segment-button value="stats"><ion-label>Resumen</ion-label></ion-segment-button>
+    </ion-segment>
+  </div>
+</ion-header>
+
+<ion-content>
+  <main class="wrap">
+    <section class="hero" aria-live="polite">
+      <span class="hero-label">Última toma</span>
+      <b class="hero-time">—</b>
+      <span class="hero-sub">El indicador llega en el próximo paso</span>
+    </section>
+
+    @switch (tab()) {
+      @case ('entry') {
+        <div class="card"><h2>Cargar toma</h2><p class="hint">Cronómetro y carga: fase 2.</p></div>
+      }
+      @case ('weight') {
+        <div class="card"><h2>Registrar peso</h2><p class="hint">Fase 2.</p></div>
+      }
+      @case ('stats') {
+        <div class="card"><h2>Resumen</h2><p class="hint">Listas, métricas y gráficos: fase 3.</p></div>
+      }
+    }
+
+    <div class="actions">
+      <button type="button" class="btn primary">Botón rosa</button>
+      <button type="button" class="btn blue">Botón celeste</button>
+      <button type="button" class="btn ext">Botón lila</button>
+    </div>
+  </main>
+</ion-content>

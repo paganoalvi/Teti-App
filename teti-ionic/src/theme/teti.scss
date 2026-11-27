@@ -1,0 +1,97 @@
+/* ============================================================
+   Tema de Teti App: los mismos colores y estilos de la web actual
+   (static/style.css), conectados con las variables de Ionic.
+   Se carga DESPUÉS de los estilos de Ionic (ver angular.json),
+   así lo nuestro gana cuando hay empate.
+   ============================================================ */
+
+/* ---------- 1. Nuestra paleta (igual que la web actual) ---------- */
+:root {
+  --cream: #fdf6ec; --card: #fffdf8; --ink: #4a4452; --muted: #8d8696; --line: #f0e4d6;
+  --pink: #f4a9bd; --pink-soft: #fde3ea; --pink-ink: #a8405f;
+  --blue: #8cc7ea; --blue-soft: #def0fa; --blue-ink: #2f6e96;
+  --lilac-soft: #ece6fb; --lilac-ink: #5b3fa0; --lilac-line: #b9a5ea;
+  --field: #fff; --ibtn-bg: rgba(255,255,255,.65); --ibtn-line: rgba(74,68,82,.2); --shade: rgba(74,68,82,.35);
+}
+:root[data-theme=dark] {
+  --cream: #0f0e13; --card: #1a1820; --ink: #efebf5; --muted: #a8a2b3; --line: #2f2c3a;
+  --pink-soft: #3b2530; --pink-ink: #f6b6c8;
+  --blue-soft: #1e3342; --blue-ink: #9fd2f0;
+  --lilac-soft: #2c2640; --lilac-ink: #cdbcf5; --lilac-line: #7f6bc0;
+  --field: #23212b; --ibtn-bg: rgba(255,255,255,.08); --ibtn-line: rgba(255,255,255,.22); --shade: rgba(0,0,0,.6);
+}
+
+/* ---------- 2. Variables de Ionic apuntando a nuestra paleta ----------
+   Ionic dibuja sus componentes (fondos, textos, botones) leyendo variables --ion-*.
+   La paleta oscura de Ionic define las suyas en ":root.ion-palette-dark.md/.ios";
+   repetimos esos selectores para pisarlas con los colores de la Teti App. */
+:root {
+  --ion-font-family: "Nunito", "Quicksand", "Segoe UI Variable", "Trebuchet MS", system-ui, sans-serif;
+  --ion-background-color: var(--cream);
+  --ion-background-color-rgb: 253, 246, 236;
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: 74, 68, 82;
+
+  /* primary = rosa, secondary = celeste */
+  --ion-color-primary: #f4a9bd;  --ion-color-primary-rgb: 244, 169, 189;
+  --ion-color-primary-contrast: #4a1e2c;  --ion-color-primary-contrast-rgb: 74, 30, 44;
+  --ion-color-primary-shade: #d795a6;  --ion-color-primary-tint: #f5b2c4;
+  --ion-color-secondary: #8cc7ea;  --ion-color-secondary-rgb: 140, 199, 234;
+  --ion-color-secondary-contrast: #173a52;  --ion-color-secondary-contrast-rgb: 23, 58, 82;
+  --ion-color-secondary-shade: #7bafce;  --ion-color-secondary-tint: #98cdec;
+}
+:root[data-theme=dark],
+:root.ion-palette-dark.md,
+:root.ion-palette-dark.ios {
+  --ion-background-color: var(--cream);
+  --ion-background-color-rgb: 15, 14, 19;
+  --ion-text-color: var(--ink);
+  --ion-text-color-rgb: 239, 235, 245;
+}
+
+/* ---------- 3. Estilos generales (los de la web actual) ---------- */
+html { font-size: 17px; }
+body { line-height: 1.45; }
+h1 { margin: 0 0 .6rem; font-size: 1.5rem; text-align: center; font-weight: 800; }
+h2 { margin: 0 0 .8rem; font-size: 1.15rem; }
+h3 { margin: 1rem 0 .3rem; font-size: .95rem; color: var(--muted); font-weight: 700; }
+
+.wrap { max-width: 640px; margin: 0 auto; padding: 1rem; }
+.card { background: var(--card); border: 1px solid var(--line); border-radius: 20px; padding: 1.1rem; margin-bottom: 1rem; }
+.hint { color: var(--muted); font-size: .9rem; margin-top: 0; }
+.msg { min-height: 1.2rem; margin: .8rem 0 0; color: var(--blue-ink); font-weight: 700; }
+.empty { color: var(--muted); padding: .8rem 0; margin: 0; }
+.actions { display: flex; gap: .6rem; flex-wrap: wrap; }
+.row { display: grid; grid-template-columns: 1fr 1fr; gap: .8rem; }
+
+label { display: block; font-weight: 700; font-size: .9rem; margin-bottom: .8rem; }
+input[type=date], input[type=time], input[type=number], input[type=text] {
+  display: block; width: 100%; margin-top: .25rem; padding: .65rem .75rem; font: inherit; color: var(--ink);
+  background: var(--field); border: 2px solid var(--line); border-radius: 12px;
+}
+input:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
+
+.btn {
+  font: inherit; font-weight: 700; padding: .7rem 1.1rem; border-radius: 14px; border: 2px solid var(--line);
+  background: var(--field); color: var(--ink); cursor: pointer; margin: 0; display: inline-block;
+}
+.btn.primary { background: var(--pink); border-color: var(--pink); color: #4a1e2c; flex: 1; }
+.btn.blue { background: var(--blue); border-color: var(--blue); color: #173a52; }
+.btn.small { padding: .4rem .8rem; font-size: .85rem; }
+.btn.ext { background: var(--lilac-soft); border-color: var(--lilac-line); color: var(--lilac-ink); }
+.btn:disabled { opacity: .45; cursor: default; }
+
+/* Indicador "Última toma" (los colores por tramo se agregan en el paso siguiente) */
+.hero {
+  background: linear-gradient(135deg, var(--pink-soft), var(--blue-soft)); border: 1px solid var(--line);
+  border-radius: 24px; padding: 1.1rem 1rem; margin-bottom: 1rem; text-align: center; transition: border-color .6s;
+}
+.hero-label { display: block; font-size: .8rem; font-weight: 800; letter-spacing: .08em; text-transform: uppercase; opacity: .75; }
+.hero-time { display: block; font-size: 2.6rem; line-height: 1.15; font-weight: 800; margin: .15rem 0; }
+.hero-next { display: block; font-weight: 800; margin-top: .15rem; }
+.hero-sub { display: block; font-size: .9rem; }
+@media (prefers-reduced-motion: no-preference) { .hero.late { animation: pulse 2.6s ease-in-out infinite; } }
+@keyframes pulse { 0%, 100% { box-shadow: 0 0 0 0 rgba(239,123,123,.5); } 50% { box-shadow: 0 0 0 10px rgba(239,123,123,0); } }
+
+.card, ion-content { transition: background-color .25s ease, color .25s ease; }
+@media (prefers-reduced-motion: reduce) { .card, ion-content { transition: none; } }
