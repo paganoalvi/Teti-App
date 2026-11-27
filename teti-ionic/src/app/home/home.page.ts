@@ -7,6 +7,7 @@ import { DataService } from '../core/data.service';
 import { EditService } from '../core/edit.service';
 import { heroState } from '../core/feeding';
 import { ThemeService } from '../core/theme.service';
+import { UpdateService } from '../core/update.service';
 import { EntryComponent } from '../entry/entry.component';
 import { SettingsComponent } from '../settings/settings.component';
 import { StatsComponent } from '../stats/stats.component';
@@ -25,6 +26,7 @@ export class HomePage {
   readonly theme = inject(ThemeService);
   readonly store = inject(BabyStore);
   readonly data = inject(DataService);
+  readonly update = inject(UpdateService);
   private readonly edit = inject(EditService);
   /** viewChild(): una referencia a un elemento de la plantilla; acá, el área con scroll. */
   private readonly content = viewChild(IonContent);

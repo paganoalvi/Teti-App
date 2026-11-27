@@ -23,6 +23,12 @@
       <div class="spacer"></div>
     }
   </div>
+  @if (update.ready()) {
+    <p class="update">
+      Hay una versión nueva de Teti App.
+      <button type="button" (click)="update.apply()">Actualizar</button>
+    </p>
+  }
   @if (data.offline()) {
     <p class="offline">Sin conexión con el servidor: las tomas no se están guardando.</p>
   }

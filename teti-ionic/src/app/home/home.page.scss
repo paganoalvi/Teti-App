@@ -56,3 +56,13 @@ ion-segment-button::part(indicator) { display: none; }   // sin la rayita de Mat
   margin: 0; padding: .6rem 1rem; background: var(--pink-soft); color: var(--pink-ink);
   text-align: center; font-weight: 700; font-size: .9rem;
 }
+
+/* Aviso de versión nueva */
+.update {
+  margin: 0; padding: .55rem 1rem; background: var(--blue-soft); color: var(--blue-ink);
+  text-align: center; font-weight: 700; font-size: .9rem;
+}
+.update button {
+  margin-left: .5rem; padding: .3rem .8rem; border-radius: 10px; border: 2px solid var(--blue);
+  background: var(--blue); color: #173a52; font: inherit; font-weight: 800; cursor: pointer;
+}
