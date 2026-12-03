@@ -30,7 +30,14 @@
     </p>
   }
   @if (data.offline()) {
-    <p class="offline">Sin conexión con el servidor: las tomas no se están guardando.</p>
+    <p class="offline">
+      Sin conexión con el servidor.
+      @if (data.outbox.count(); as n) {
+        {{ n === 1 ? '1 cambio espera' : n + ' cambios esperan' }} para enviarse.
+      } @else {
+        Lo que cargues se guarda en el celular.
+      }
+    </p>
   }
 </ion-header>
 

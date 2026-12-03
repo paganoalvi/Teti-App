@@ -66,7 +66,9 @@ export class SettingsComponent {
   }
 
   leave(): void {
-    if (!confirm('Vas a cerrar sesión en este celular. Para volver a entrar vas a necesitar su código. ¿Seguro?')) return;
+    const n = this.data.outbox.count();
+    const lost = n ? `Hay ${n === 1 ? '1 cambio que todavía no se envió y se va a perder' : n + ' cambios que todavía no se enviaron y se van a perder'}. ` : '';
+    if (!confirm(lost + 'Vas a cerrar sesión en este celular. Para volver a entrar vas a necesitar su código. ¿Seguro?')) return;
     this.close();
     this.data.leave();
   }

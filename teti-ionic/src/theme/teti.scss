@@ -129,3 +129,10 @@ input:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outl
 .dot.formula { background: var(--blue-soft); color: var(--blue-ink); }
 .dot.extraida { background: var(--lilac-soft); color: var(--lilac-ink); }
 .dot.peso { background: var(--cream); color: var(--ink); border: 2px solid var(--line); font-size: .7rem; }
+
+/* Marca de "todavía no llegó al servidor" (cola sin conexión) */
+.pend {
+  display: inline-block; margin-left: .35rem; padding: .05rem .45rem; border-radius: 999px;
+  font-style: normal; font-size: .7rem; font-weight: 800; vertical-align: middle;
+  background: var(--pink-soft); color: var(--pink-ink); border: 1px dashed var(--pink);
+}

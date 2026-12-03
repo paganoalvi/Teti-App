@@ -14,7 +14,7 @@
     @for (row of rows; track row.w.id) {
       <li class="item">
         <span class="dot peso">kg</span>
-        <div class="main"><b>{{ row.kg }} kg</b><span>{{ row.day }}{{ row.delta }}</span></div>
+        <div class="main"><b>{{ row.kg }} kg @if (data.pendingWeights().has(row.w.id)) {<em class="pend">pendiente</em>}</b><span>{{ row.day }}{{ row.delta }}</span></div>
         <button type="button" (click)="editWeight(row.w)">Editar</button>
         <button type="button" class="del" (click)="deleteWeight(row.w)">Borrar</button>
       </li>
@@ -29,7 +29,7 @@
   </div>
   <ng-container [ngTemplateOutlet]="dayNav" />
   @if (recent().length) {
-    <app-feeding-list [items]="recent()" (edit)="editFeeding($event)" (remove)="deleteFeeding($event)" />
+    <app-feeding-list [items]="recent()" [pending]="data.pendingFeedings()" (edit)="editFeeding($event)" (remove)="deleteFeeding($event)" />
   } @else {
     <p class="empty">{{ emptyText() }}</p>
   }
@@ -83,7 +83,7 @@
       </div>
       @for (g of fullByDay(); track g.day) {
         <div class="dayh">{{ g.label }}</div>
-        <app-feeding-list [items]="g.items" (edit)="editFeeding($event)" (remove)="deleteFeeding($event)" />
+        <app-feeding-list [items]="g.items" [pending]="data.pendingFeedings()" (edit)="editFeeding($event)" (remove)="deleteFeeding($event)" />
       } @empty {
         <p class="empty">Sin registros.</p>
       }

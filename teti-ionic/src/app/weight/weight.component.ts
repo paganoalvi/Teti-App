@@ -1,6 +1,5 @@
 import { Component, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { ApiService, statusOf } from '../core/api.service';
 import { DataService } from '../core/data.service';
 import { EditService } from '../core/edit.service';
 import { ymd } from '../core/feeding';
@@ -14,7 +13,6 @@ import { buildWeight, kg3 } from '../core/weight-form';
   styleUrls: ['weight.component.scss'],
 })
 export class WeightComponent {
-  private readonly api = inject(ApiService);
   private readonly data = inject(DataService);
   private readonly edit = inject(EditService);
 
@@ -79,24 +77,15 @@ export class WeightComponent {
     const r = buildWeight({ kg: this.kg(), manual: this.manual(), date: this.date() }, new Date(), editing ?? undefined);
     if (!r.ok) { this.say(r.error); return; }
 
+    if (!editing) this.pendingId ??= newId();
+    const w = { id: editing ? editing.id : this.pendingId!, ...r.weight };
     this.saving.set(true);
     try {
-      if (editing) {
-        await this.api.updateWeight({ id: editing.id, ...r.weight });
-      } else {
-        this.pendingId ??= newId();
-        try {
-          await this.api.addWeight({ id: this.pendingId, ...r.weight });
-        } catch (e) {
-          if (statusOf(e) !== 409) throw e;   // ya se había guardado
-        }
-      }
+      const res = await this.data.saveWeight(w, !editing);   // pasa por la cola
+      if (res === 'rejected') { this.say('El servidor rechazó el peso. Revisalo e intentá de nuevo.'); return; }
       this.edit.clear();
       this.reset();
-      await this.data.load();
-      this.say('Peso guardado ✓');
-    } catch {
-      this.say('No se pudo guardar. Revisá la conexión.');
+      this.say(res === 'queued' ? 'Guardado en el celular ✓ Se envía cuando vuelva la conexión.' : 'Peso guardado ✓');
     } finally {
       this.saving.set(false);
     }

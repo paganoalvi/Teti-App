@@ -1,6 +1,5 @@
 import { Component, WritableSignal, computed, effect, inject, signal, untracked } from '@angular/core';
 
-import { ApiService, statusOf } from '../core/api.service';
 import { DataService } from '../core/data.service';
 import { EditService } from '../core/edit.service';
 import { buildEntry, fieldsFrom } from '../core/entry-form';
@@ -21,7 +20,6 @@ type Choice = 'teti' | 'formula';
   imports: [StopwatchCardComponent],
 })
 export class EntryComponent {
-  private readonly api = inject(ApiService);
   private readonly data = inject(DataService);
   private readonly edit = inject(EditService);
 
@@ -116,24 +114,18 @@ export class EntryComponent {
     if (!r.ok) { this.say(r.error); return; }
 
     const editing = this.editing();
+    if (!editing) this.pendingId ??= newId();
+    const f = { id: editing ? editing.id : this.pendingId!, ...r.feeding };
     this.saving.set(true);
     try {
-      if (editing) {
-        await this.api.updateFeeding({ id: editing.id, ...r.feeding });   // PUT: misma toma, datos nuevos
-      } else {
-        this.pendingId ??= newId();
-        try {
-          await this.api.addFeeding({ id: this.pendingId, ...r.feeding });
-        } catch (e) {
-          if (statusOf(e) !== 409) throw e;   // 409: ya se había guardado en un intento anterior
-        }
-      }
+      // Pasa por la cola: si no hay conexión, queda guardada en el celular y se manda sola después.
+      const res = await this.data.saveFeeding(f, !editing);
+      if (res === 'rejected') { this.say('El servidor rechazó los datos. Revisalos e intentá de nuevo.', 0); return; }
       this.edit.clear();
       this.resetForm();
-      await this.data.load();
-      this.say(editing ? 'Toma actualizada ✓' : 'Toma guardada ✓', 2500);
-    } catch {
-      this.say('No se pudo guardar. Revisá la conexión e intentá de nuevo.', 0);
+      const base = res === 'queued' ? 'Guardada en el celular ✓ Se envía sola cuando vuelva la conexión.'
+        : editing ? 'Toma actualizada ✓' : 'Toma guardada ✓';
+      this.say(r.note ? `${base} ${r.note}` : base, r.note || res === 'queued' ? 6000 : 2500);
     } finally {
       this.saving.set(false);
     }

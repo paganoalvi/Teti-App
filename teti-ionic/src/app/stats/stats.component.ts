@@ -2,7 +2,7 @@ import { NgTemplateOutlet } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { IonContent, IonModal } from '@ionic/angular';
 
-import { ApiService, Weight } from '../core/api.service';
+import { Weight } from '../core/api.service';
 import { DataService } from '../core/data.service';
 import { EditService } from '../core/edit.service';
 import { Feeding, fmtDur, ymd } from '../core/feeding';
@@ -26,7 +26,6 @@ const PINK = 'var(--bar-teti)', BLUE = 'var(--bar-formula)', LILAC = 'var(--bar-
 })
 export class StatsComponent {
   readonly data = inject(DataService);
-  private readonly api = inject(ApiService);
   private readonly edit = inject(EditService);
 
   /** El día elegido. Las dos barras de navegación (lista y métricas) mueven el mismo. */
@@ -101,8 +100,8 @@ export class StatsComponent {
 
   async deleteFeeding(r: Feeding): Promise<void> {
     if (!confirm('¿Borrar esta toma?')) return;
-    try { await this.api.deleteFeeding(r.id); } catch { alert('No se pudo borrar. Revisá la conexión.'); return; }
-    await this.data.load();
+    // Pasa por la cola: sin conexión desaparece igual de la lista y se borra en el servidor después.
+    if ((await this.data.deleteFeeding(r.id)) === 'rejected') alert('El servidor no aceptó el borrado.');
   }
 
   editWeight(w: Weight): void {
@@ -112,7 +111,6 @@ export class StatsComponent {
 
   async deleteWeight(w: Weight): Promise<void> {
     if (!confirm('¿Borrar este peso?')) return;
-    try { await this.api.deleteWeight(w.id); } catch { alert('No se pudo borrar. Revisá la conexión.'); return; }
-    await this.data.load();
+    if ((await this.data.deleteWeight(w.id)) === 'rejected') alert('El servidor no aceptó el borrado.');
   }
 }

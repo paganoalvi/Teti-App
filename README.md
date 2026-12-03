@@ -27,7 +27,7 @@ Es de **código abierto**, de libre distribución y personalización. Se creó c
 - **Un código por bebé:** cada bebé tiene un código secreto. Quien lo ingresa en su celular ve las mismas tomas (por ejemplo, ambos padres); otras familias crean su propio bebé y nunca ven datos ajenos. El código se ve y se copia desde el engranaje de configuración, para pasárselo a quien deba ver las mismas tomas.
 - Los datos viven en el servidor: los dispositivos de un mismo bebé se actualizan solos cada 10 segundos.
 - **Peso del bebé:** pestaña propia para registrar el peso en kg con 3 decimales (ahora o en otro momento), con historial y un gráfico de línea en el Resumen.
-- Copia de seguridad: descargar las tomas como archivo CSV (se abre en Excel o Google Sheets, con las columnas fecha, tipo, horas, duración, vueltas y mililitros) e importarlo de vuelta; también acepta las copias JSON antiguas.
+- Copia de seguridad: descargar las tomas como archivo CSV (se abre en Excel o Google Sheets, con las columnas fecha, tipo, horas, duración, vueltas, mililitros y peso en kg; los pesos van como filas de tipo "Peso") e importarlo de vuelta; también acepta las copias JSON antiguas.
 - Ayuda e información del proyecto en ventanas emergentes.
 - Diseño en tonos crema, rosa y celeste, optimizado para celular.
 

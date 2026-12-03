@@ -68,3 +68,36 @@ describe('editar: completar el formulario desde una toma', () => {
     expect([e.choice, e.extract, e.ml]).toEqual(['teti', true, '60']);
   });
 });
+
+describe('tomas cargadas a mano que quedarían en el futuro', () => {
+  const NOCHE = new Date(2026, 10, 28, 0, 35);   // 28/11 a las 00:35
+
+  it('si es "de hoy" y la hora todavía no pasó, se guarda como de ayer y avisa', () => {
+    const r = buildEntry({ ...base, date: '2026-11-28', start: '23:30', m1: '20' }, NOCHE);
+    expect(r).toEqual({
+      ok: true, note: 'Se guardó como de ayer: las 23:30 todavía no pasaron hoy.',
+      feeding: { date: '2026-11-27', type: 'teti', start: '23:30', end: '23:50', ml: null, laps: [1200] },
+    });
+  });
+
+  it('también con fórmula "Fue en otro momento"', () => {
+    const r = buildEntry({ ...base, kind: 'formula', manual: true, date: '2026-11-28', start: '22:26', ml: '90' }, NOCHE);
+    expect(r.ok && r.feeding.date).toBe('2026-11-27');
+  });
+
+  it('una hora que ya pasó hoy queda como está, sin aviso', () => {
+    const r = buildEntry({ ...base, date: '2026-11-28', start: '00:10', m1: '15' }, NOCHE);
+    expect(r.ok && [r.feeding.date, r.note]).toEqual(['2026-11-28', undefined]);
+  });
+
+  it('tolera 1 minuto de diferencia entre relojes', () => {
+    expect(buildEntry({ ...base, date: '2026-11-28', start: '00:36', m1: '5' }, NOCHE).ok && true).toBe(true);
+    const r = buildEntry({ ...base, date: '2026-11-28', start: '00:36', m1: '5' }, NOCHE);
+    expect(r.ok && r.feeding.date).toBe('2026-11-28');
+  });
+
+  it('una fecha futura elegida a propósito se rechaza', () => {
+    expect(buildEntry({ ...base, date: '2026-11-29', start: '10:00', m1: '10' }, NOCHE))
+      .toEqual({ ok: false, error: 'La fecha no puede ser futura.' });
+  });
+});

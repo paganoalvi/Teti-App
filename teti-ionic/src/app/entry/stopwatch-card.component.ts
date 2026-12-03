@@ -1,6 +1,5 @@
 import { Component, inject, output, signal } from '@angular/core';
 
-import { ApiService, statusOf } from '../core/api.service';
 import { DataService } from '../core/data.service';
 import { fmtDur } from '../core/feeding';
 import { StopwatchStore } from '../core/stopwatch.store';
@@ -17,7 +16,6 @@ import { StopwatchStore } from '../core/stopwatch.store';
 })
 export class StopwatchCardComponent {
   readonly sw = inject(StopwatchStore);
-  private readonly api = inject(ApiService);
   private readonly data = inject(DataService);
 
   readonly message = output<string>();
@@ -33,18 +31,14 @@ export class StopwatchCardComponent {
     if (!f) { this.message.emit('Muy corto para guardar. Podés reiniciarlo.'); return; }
     this.saving.set(true);
     try {
-      try {
-        await this.api.addFeeding(f);
-      } catch (e) {
-        // 409 = ya existe una toma con ese id: el intento anterior SÍ se guardó.
-        if (statusOf(e) !== 409) throw e;
-      }
+      // Pasa por la cola: si no hay conexión, queda guardada en el celular y se manda sola después.
+      const r = await this.data.saveFeeding(f, true);
+      if (r === 'rejected') { this.message.emit('El servidor rechazó la toma. El cronómetro sigue acá.'); return; }
       this.sw.reset();
-      await this.data.load();
-      const min = Math.max(1, Math.round(f.laps!.reduce((a, b) => a + b, 0) / 60));
-      this.message.emit(`Toma guardada ✓ ${fmtDur(min)}`);
-    } catch {
-      this.message.emit('No se pudo guardar. El cronómetro sigue acá: probá de nuevo.');
+      const dur = fmtDur(Math.max(1, Math.round(f.laps!.reduce((a, b) => a + b, 0) / 60)));
+      this.message.emit(r === 'sent'
+        ? `Toma guardada ✓ ${dur}`
+        : `Guardada en el celular ✓ ${dur}. Se envía sola cuando vuelva la conexión.`);
     } finally {
       this.saving.set(false);
     }

@@ -15,7 +15,7 @@ import { fmtDate, itemText } from '../core/stats';
       @for (it of rows(); track it.r.id) {
         <li class="item">
           <div [class]="'dot ' + it.r.type">{{ it.letter }}</div>
-          <div class="main"><b>{{ it.main }}</b><span>{{ it.day }} · {{ it.sub }}</span></div>
+          <div class="main"><b>{{ it.main }} @if (pending().has(it.r.id)) {<em class="pend">pendiente</em>}</b><span>{{ it.day }} · {{ it.sub }}</span></div>
           <button type="button" (click)="edit.emit(it.r)">Editar</button>
           <button type="button" class="del" (click)="remove.emit(it.r)">Borrar</button>
         </li>
@@ -25,6 +25,8 @@ import { fmtDate, itemText } from '../core/stats';
 })
 export class FeedingListComponent {
   readonly items = input.required<Feeding[]>();
+  /** ids que todavía no llegaron al servidor (se marcan como "pendiente"). */
+  readonly pending = input<Set<string>>(new Set());
   readonly edit = output<Feeding>();
   readonly remove = output<Feeding>();
 
