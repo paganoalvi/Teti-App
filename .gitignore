@@ -1,0 +1,26 @@
+# Datos y respaldos (NUNCA al repo)
+data/
+*.db
+*.db-wal
+*.db-shm
+*.sqlite
+
+# Llaves de firma de Android y sus contraseñas (NUNCA al repo)
+*.jks
+*.keystore
+keystore.properties
+
+# APKs compiladas (se suben a Drive, no a git)
+*.apk
+*.aab
+
+# Python
+venv/
+__pycache__/
+.pytest_cache/
+
+# Carpeta donde build-apk.sh deja las APK
+apk/
+
+# Notas para Claude con detalles de la red local: solo en esta PC (el repo es público)
+CLAUDE.md

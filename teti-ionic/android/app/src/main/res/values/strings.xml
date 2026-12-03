@@ -1,0 +1,7 @@
+<?xml version='1.0' encoding='utf-8'?>
+<resources>
+    <string name="app_name">Teti App</string>
+    <string name="title_activity_main">Teti App</string>
+    <string name="package_name">ar.teti.app</string>
+    <string name="custom_url_scheme">ar.teti.app</string>
+</resources>

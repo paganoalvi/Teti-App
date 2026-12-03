@@ -1,5 +1,8 @@
 import { HttpErrorResponse } from '@angular/common/http';
 import { Component, inject } from '@angular/core';
+import { Capacitor } from '@capacitor/core';
+import { Directory, Encoding, Filesystem } from '@capacitor/filesystem';
+import { Share } from '@capacitor/share';
 
 import { ApiService, statusOf } from '../core/api.service';
 import { ImportPlan, importMessage, planImport, slug, toCSV } from '../core/backup';
@@ -31,14 +34,31 @@ export class BackupCardComponent {
   private readonly data = inject(DataService);
   private readonly store = inject(BabyStore);
 
-  download(): void {
+  async download(): Promise<void> {
     const rows = this.data.feedings(), ws = this.data.weights();
     if (!rows.length && !ws.length) { alert('Todavía no hay datos para descargar.'); return; }
-    // Blob: un "archivo en memoria". Un enlace <a download> temporal lo descarga.
-    // (En la APK esto no anda igual: en la fase 5 lo cambiamos por "Compartir".)
+    const csv = toCSV(rows, ws);
+    const name = `teti-${slug(this.store.baby()?.name ?? '') || 'app'}-${ymd(new Date())}.csv`;
+
+    if (Capacitor.isNativePlatform()) {
+      // En la APK no hay "descargas" del navegador: guardamos el archivo en la caché
+      // de la app y abrimos el menú Compartir de Android (WhatsApp, Drive, mail...).
+      try {
+        const { uri } = await Filesystem.writeFile({
+          path: name, data: csv, directory: Directory.Cache, encoding: Encoding.UTF8,
+        });
+        await Share.share({ title: 'Copia de Teti App', files: [uri] });
+      } catch (e) {
+        // Cerrar el menú sin elegir nada también "falla": eso no es un error para mostrar.
+        if (!/cancel/i.test(String((e as Error)?.message ?? e))) alert('No se pudo compartir la copia.');
+      }
+      return;
+    }
+
+    // Web: Blob es un "archivo en memoria"; un enlace <a download> temporal lo descarga.
     const a = document.createElement('a');
-    a.href = URL.createObjectURL(new Blob([toCSV(rows, ws)], { type: 'text/csv;charset=utf-8' }));
-    a.download = `teti-${slug(this.store.baby()?.name ?? '') || 'app'}-${ymd(new Date())}.csv`;
+    a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv;charset=utf-8' }));
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     a.remove();

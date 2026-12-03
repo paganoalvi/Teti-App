@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Fondo del ícono adaptativo: el mismo degradé rosa → celeste del ícono de la PWA
+     (de arriba a la izquierda hacia abajo a la derecha). -->
+<shape xmlns:android="http://schemas.android.com/apk/res/android" android:shape="rectangle">
+    <gradient
+        android:angle="315"
+        android:startColor="#F7B3C6"
+        android:endColor="#93CBEC"
+        android:type="linear" />
+</shape>
