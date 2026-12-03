@@ -190,3 +190,77 @@ def test_la_tabla_de_pesos_se_crea_en_una_base_existente(tmp_path, monkeypatch):
     con.commit(); con.close()
     client = load_app(tmp_path, monkeypatch)
     assert client.get("/api/weights", headers=H("ABCD-EFGH")).json() == []
+
+
+def app_client(tmp_path, monkeypatch, with_index=True):
+    d = tmp_path / "app"
+    d.mkdir()
+    if with_index:
+        (d / "index.html").write_text("<html>app nueva</html>")
+    (d / "main-ABCD1234.js").write_text("console.log(1)")
+    (d / "manifest.webmanifest").write_text("{}")
+    (tmp_path / "secreto.txt").write_text("no")
+    monkeypatch.setenv("TETI_APP_DIR", str(d))
+    return load_app(tmp_path, monkeypatch)
+
+
+def test_la_app_nueva_se_sirve_en_app(tmp_path, monkeypatch):
+    c = app_client(tmp_path, monkeypatch)
+    r = c.get("/app", follow_redirects=False)
+    assert r.status_code == 308 and r.headers["location"] == "/app/"
+    r = c.get("/app/")
+    assert "app nueva" in r.text and r.headers["cache-control"] == "no-cache"
+    assert "app nueva" in c.get("/app/home").text                     # pantallas → index.html
+    r = c.get("/app/main-ABCD1234.js")
+    assert r.status_code == 200 and "immutable" in r.headers["cache-control"]
+    assert c.get("/app/manifest.webmanifest").headers["content-type"].startswith("application/manifest+json")
+    assert c.get("/app/no-existe.js").status_code == 404
+    assert c.get("/app/..%2Fsecreto.txt").status_code == 404           # no se sale de la carpeta
+    assert c.get("/api/feedings").status_code == 401                   # el API sigue igual
+
+
+def test_sin_app_instalada_responde_404(tmp_path, monkeypatch):
+    c = app_client(tmp_path, monkeypatch, with_index=False)
+    assert c.get("/app/").status_code == 404
+
+
+def test_limite_de_bebes_nuevos_por_ip(client):
+    for i in range(5):
+        new_baby(client, f"B{i}")
+    r = client.post("/api/babies", json={"name": "otro"})
+    assert r.status_code == 429
+
+
+def test_el_limite_de_bebes_se_libera_pasada_la_hora():
+    import ratelimit
+    ratelimit.reset()
+    for _ in range(5):
+        assert ratelimit.allow_new_baby("1.2.3.4", now=1000)
+    assert not ratelimit.allow_new_baby("1.2.3.4", now=1000)
+    assert ratelimit.allow_new_baby("5.6.7.8", now=1000)          # otra IP no se ve afectada
+    assert ratelimit.allow_new_baby("1.2.3.4", now=1000 + 3600)   # pasó la hora
+
+
+def test_bulk_acepta_hasta_2000_tomas(client):
+    code = new_baby(client)
+    filas = [dict(TOMA, id=f"b{i}") for i in range(2001)]
+    assert client.post("/api/feedings/bulk", json=filas, headers=H(code)).status_code == 413
+    r = client.post("/api/feedings/bulk", json=filas[:2000], headers=H(code))
+    assert r.status_code == 200 and r.json() == {"received": 2000}
+
+
+def test_ip_real_detras_del_proxy_sin_poder_falsificarla(client, monkeypatch):
+    from types import SimpleNamespace
+    import main
+
+    def req(host, fwd=None):
+        return SimpleNamespace(client=SimpleNamespace(host=host),
+                               headers={"x-forwarded-for": fwd} if fwd else {})
+
+    # sin TETI_TRUST_PROXY se ignora la cabecera
+    assert main.client_ip(req("127.0.0.1", "9.9.9.9")) == "127.0.0.1"
+    monkeypatch.setenv("TETI_TRUST_PROXY", "1")
+    # vía Tailscale (proxy local): vale el último valor, el que agrega el proxy
+    assert main.client_ip(req("127.0.0.1", "1.1.1.1, 200.5.5.5")) == "200.5.5.5"
+    # alguien de la LAN directo al 8083 no puede inventarse la IP
+    assert main.client_ip(req("192.168.1.77", "1.1.1.1")) == "192.168.1.77"

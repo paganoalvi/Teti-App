@@ -96,13 +96,21 @@ $('form').onsubmit = async e => {
   } else { if (!manual && !editId) { rec.date = todayStr(); rec.start = nowTime(); }   // marca de tiempo del toque
     else rec.start = $('start').value;
     rec.ml = +$('ml').value; }
+  // Una toma no puede ser del futuro: si es "de hoy" pero la hora todavía no pasó
+  // (por ejemplo, a las 00:30 se carga una de las 23:30), en realidad fue ayer.
+  let note = '';
+  if (new Date(`${rec.date}T${rec.start}:00`).getTime() > Date.now() + 60000) {
+    if (rec.date !== todayStr()) { $('msg').textContent = 'La fecha no puede ser futura.'; return; }
+    rec.date = shift(rec.date, -1);
+    note = ` Se guardó como de ayer: las ${rec.start} todavía no pasaron hoy.`;
+  }
   const wasEdit = !!editId;
   try { await (wasEdit ? api('feedings/' + rec.id, 'PUT', rec) : api('feedings', 'POST', rec)); }
   catch { $('msg').textContent = 'No se pudo guardar. Revisá la conexión e intentá de nuevo.'; return; }
   await load();
   resetForm();
-  $('msg').textContent = wasEdit ? 'Toma actualizada ✓' : 'Toma guardada ✓';
-  setTimeout(() => $('msg').textContent = '', 2500);
+  $('msg').textContent = (wasEdit ? 'Toma actualizada ✓' : 'Toma guardada ✓') + note;
+  setTimeout(() => $('msg').textContent = '', note ? 6000 : 2500);
 };
 
 function edit(id) {
@@ -479,7 +487,7 @@ $('importFile').onchange = async e => {
     const yaEst = dups ? ` ${dups} ya ${dups === 1 ? 'estaba cargado' : 'estaban cargados'}.` : '';
     const omit = skipped ? ` Se ${skipped === 1 ? 'omitió 1 fila' : `omitieron ${skipped} filas`} con datos incompletos.` : '';
     if (!recs.length && !wrecs.length) { alert('No hay datos nuevos para importar.' + yaEst + omit); return; }
-    if (recs.length) await api('feedings/bulk', 'POST', recs);
+    for (let i = 0; i < recs.length; i += 1000) await api('feedings/bulk', 'POST', recs.slice(i, i + 1000));   // en tandas: el servidor acepta hasta 2000 por envío
     for (const w of wrecs) { try { await api('weights', 'POST', w); } catch (err) { if (err.message !== '409') throw err; } }
     await load(); renderStats();
     const partes = [];

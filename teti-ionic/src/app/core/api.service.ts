@@ -56,9 +56,17 @@ export class ApiService {
     return firstValueFrom(this.http.post<Feeding>(API_ROOT + 'feedings', f));
   }
 
-  /** Importa varias tomas de una vez (el servidor ignora las que ya existen con el mismo id). */
-  addFeedingsBulk(rows: Feeding[]): Promise<{ received: number }> {
-    return firstValueFrom(this.http.post<{ received: number }>(API_ROOT + 'feedings/bulk', rows));
+  /** Importa varias tomas (el servidor ignora las que ya existen con el mismo id).
+   *  Va en tandas de 1000 porque el servidor acepta hasta 2000 por envío. */
+  async addFeedingsBulk(rows: Feeding[]): Promise<{ received: number }> {
+    let received = 0;
+    for (let i = 0; i < rows.length; i += 1000) {
+      const r = await firstValueFrom(
+        this.http.post<{ received: number }>(API_ROOT + 'feedings/bulk', rows.slice(i, i + 1000)),
+      );
+      received += r.received;
+    }
+    return { received };
   }
 
   updateFeeding(f: Feeding): Promise<Feeding> {

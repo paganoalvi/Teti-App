@@ -1,8 +1,10 @@
 import os
+import re
 from typing import Literal, Optional
 
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, RedirectResponse
 from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
@@ -49,13 +51,20 @@ class NewBaby(BaseModel):
     name: str = Field(default="", max_length=60)
 
 
+LOCAL_PROXY = {"127.0.0.1", "::1"}
+MAX_BULK = 2000     # tomas por envío en /api/feedings/bulk
+
+
 def client_ip(request: Request):
-    # Detrás de un proxy/túnel todos llegan con la misma IP: con TETI_TRUST_PROXY=1 se usa X-Forwarded-For.
-    if os.environ.get("TETI_TRUST_PROXY") == "1":
+    """IP de quien pide. Detrás de Tailscale Serve/Funnel todos llegan como 127.0.0.1: con
+    TETI_TRUST_PROXY=1 se usa X-Forwarded-For, pero SOLO si el pedido viene del proxy local,
+    y se toma el ÚLTIMO valor (el que agregó el proxy; los anteriores los puede inventar el cliente)."""
+    host = request.client.host if request.client else "?"
+    if os.environ.get("TETI_TRUST_PROXY") == "1" and host in LOCAL_PROXY:
         fwd = request.headers.get("x-forwarded-for", "")
         if fwd:
-            return fwd.split(",")[0].strip()
-    return request.client.host if request.client else "?"
+            return fwd.split(",")[-1].strip()
+    return host
 
 
 def current_baby(request: Request, x_baby_code: str = Header(default="")):
@@ -90,7 +99,9 @@ app.add_middleware(
 
 
 @app.post("/api/babies", status_code=201)
-def create_baby(b: NewBaby):
+def create_baby(b: NewBaby, request: Request):
+    if not ratelimit.allow_new_baby(client_ip(request)):
+        raise HTTPException(429, "Creaste muchos bebés seguidos. Probá en un rato.")
     baby = db.create_baby(b.name)
     return {"name": baby["name"], "code": baby["code"]}
 
@@ -127,6 +138,8 @@ def create(f: Feeding, baby=Depends(current_baby)):
 
 @app.post("/api/feedings/bulk")
 def bulk(rows: list[Feeding], baby=Depends(current_baby)):
+    if len(rows) > MAX_BULK:
+        raise HTTPException(413, f"Máximo {MAX_BULK} tomas por envío")
     db.add_many(baby["id"], [r.model_dump() for r in rows])
     return {"received": len(rows)}
 
@@ -171,6 +184,35 @@ def update_weight(wid: str, w: Weight, baby=Depends(current_baby)):
 def delete_weight(wid: str, baby=Depends(current_baby)):
     db.delete_weight(baby["id"], wid)
     return Response(status_code=204)
+
+
+# ---------- App nueva (PWA hecha con Ionic) en /app/ ----------
+# Mientras migramos, la web actual sigue en "/" y la nueva vive en "/app/".
+# Es una "app de una sola página": cualquier pantalla (/app/home…) devuelve index.html y
+# Angular decide qué mostrar. Los archivos con hash en el nombre (main-ABCD1234.js) no
+# cambian nunca, así que el navegador puede guardarlos un año; el resto se revisa siempre.
+APP_DIR = os.path.realpath(os.environ.get("TETI_APP_DIR", os.path.join(db.BASE, "app")))
+NO_CACHE = {"Cache-Control": "no-cache"}
+IMMUTABLE = {"Cache-Control": "public, max-age=31536000, immutable"}
+HASHED = re.compile(r"-[A-Z0-9]{8,}\.(js|css)$")
+
+
+@app.get("/app", include_in_schema=False)
+def app_redirect():
+    return RedirectResponse("/app/", status_code=308)
+
+
+@app.get("/app/{path:path}", include_in_schema=False)
+def app_files(path: str):
+    index = os.path.join(APP_DIR, "index.html")
+    if not os.path.isfile(index):
+        raise HTTPException(404, "La app nueva todavía no está instalada en el servidor")
+    f = os.path.realpath(os.path.join(APP_DIR, path))
+    if path and f.startswith(APP_DIR + os.sep) and os.path.isfile(f):   # nunca sale de APP_DIR
+        return FileResponse(f, headers=IMMUTABLE if HASHED.search(os.path.basename(f)) else NO_CACHE)
+    if "." in os.path.basename(path):          # pidió un ARCHIVO que no existe (no una pantalla)
+        raise HTTPException(404, "No encontrado")
+    return FileResponse(index, headers=NO_CACHE)
 
 
 app.mount("/", StaticFiles(directory=os.path.join(db.BASE, "static"), html=True), name="static")
