@@ -219,6 +219,15 @@ def test_la_app_nueva_se_sirve_en_app(tmp_path, monkeypatch):
     assert c.get("/api/feedings").status_code == 401                   # el API sigue igual
 
 
+def test_la_raiz_lleva_a_la_app(tmp_path, monkeypatch):
+    # La web vieja se retiró: "/" redirige (temporal) a /app/, y sus archivos ya no existen.
+    c = app_client(tmp_path, monkeypatch)
+    r = c.get("/", follow_redirects=False)
+    assert r.status_code == 307 and r.headers["location"] == "/app/"
+    assert c.get("/app.js").status_code == 404
+    assert c.get("/style.css").status_code == 404
+
+
 def test_sin_app_instalada_responde_404(tmp_path, monkeypatch):
     c = app_client(tmp_path, monkeypatch, with_index=False)
     assert c.get("/app/").status_code == 404

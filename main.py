@@ -5,7 +5,6 @@ from typing import Literal, Optional
 from fastapi import Depends, FastAPI, Header, HTTPException, Request, Response
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import FileResponse, RedirectResponse
-from fastapi.staticfiles import StaticFiles
 from pydantic import BaseModel, Field, model_validator
 
 import db
@@ -186,8 +185,7 @@ def delete_weight(wid: str, baby=Depends(current_baby)):
     return Response(status_code=204)
 
 
-# ---------- App nueva (PWA hecha con Ionic) en /app/ ----------
-# Mientras migramos, la web actual sigue en "/" y la nueva vive en "/app/".
+# ---------- La app (PWA hecha con Ionic) en /app/ ----------
 # Es una "app de una sola página": cualquier pantalla (/app/home…) devuelve index.html y
 # Angular decide qué mostrar. Los archivos con hash en el nombre (main-ABCD1234.js) no
 # cambian nunca, así que el navegador puede guardarlos un año; el resto se revisa siempre.
@@ -215,4 +213,10 @@ def app_files(path: str):
     return FileResponse(index, headers=NO_CACHE)
 
 
-app.mount("/", StaticFiles(directory=os.path.join(db.BASE, "static"), html=True), name="static")
+@app.get("/", include_in_schema=False)
+def root():
+    # La web vieja (static/) se retiró: "/" lleva a la app. Comparten dirección y localStorage,
+    # así que quien venía de la web vieja entra con su bebé (y su cronómetro) ya cargados.
+    # 307 (temporal) y no 308: así "/" puede volver a ser otra cosa (una portada) sin que
+    # los navegadores recuerden la redirección para siempre.
+    return RedirectResponse("/app/", status_code=307)
