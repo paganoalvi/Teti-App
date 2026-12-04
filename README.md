@@ -25,13 +25,12 @@ indicador **"Última toma"**: cuánto pasó desde el inicio de la última toma y
 
 Es de **código abierto** y sin fines de lucro: nació como un aporte a la comunidad.
 
-<!-- Capturas: guardá las imágenes en docs/ y descomentá este bloque.
 <p align="center">
-  <img src="docs/inicio.png" width="230" alt="Pantalla principal con el indicador de última toma">
-  <img src="docs/cronometro.png" width="230" alt="Cronómetro de teti">
-  <img src="docs/resumen.png" width="230" alt="Resumen con métricas y gráficos">
+  <img src="docs/inicio.png" width="200" alt="Inicio: indicador de última toma en rojo y cronómetro de teti corriendo">
+  <img src="docs/resumen.png" width="200" alt="Resumen: métricas del día">
+  <img src="docs/graficos.png" width="200" alt="Resumen: gráficos de tomas, minutos de teti y mililitros de los últimos 7 días">
+  <img src="docs/peso.png" width="200" alt="Resumen: historial de peso y gráfico de evolución">
 </p>
--->
 
 ## Características
 
