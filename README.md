@@ -1,167 +1,218 @@
-# Teti App 🍼
+<p align="center">
+  <img src="teti-ionic/public/icons/icon-192x192.png" width="96" alt="Ícono de Teti App: una gota de leche con un reloj">
+</p>
 
-Aplicación web para llevar el registro de las tomas de un bebé: **teti** (con cronómetro) y **leche de fórmula** (por mililitros). Pensada para que mamá y papá la usen desde el celular, con una sola mano y a cualquier hora de la noche.
+<h1 align="center">Teti App</h1>
 
-Es de **código abierto**, de libre distribución y personalización. Se creó como un aporte a la comunidad: podés descargarla, modificarla y adaptarla a tus necesidades.
+<p align="center">
+  Registro de tomas y peso de un bebé, pensado para usar con una mano y a cualquier hora de la noche.
+</p>
+
+<p align="center">
+  <a href="LICENSE"><img alt="Licencia MIT" src="https://img.shields.io/badge/licencia-MIT-8cc7ea"></a>
+  <img alt="Angular" src="https://img.shields.io/badge/Angular-22-f4a9bd">
+  <img alt="Ionic" src="https://img.shields.io/badge/Ionic-9-f4a9bd">
+  <img alt="Capacitor" src="https://img.shields.io/badge/Capacitor-8-f4a9bd">
+  <img alt="FastAPI" src="https://img.shields.io/badge/FastAPI-Python-8cc7ea">
+  <img alt="SQLite" src="https://img.shields.io/badge/SQLite-WAL-8cc7ea">
+</p>
+
+---
+
+Teti App lleva la cuenta de las tomas de **teti** (con cronómetro y cambio de teta), de **mamadera**
+(fórmula, en ml) y de **leche extraída**, más el **peso** del bebé. Su función principal es el
+indicador **"Última toma"**: cuánto pasó desde el inicio de la última toma y cuándo toca la próxima.
+
+Es de **código abierto** y sin fines de lucro: nació como un aporte a la comunidad.
+
+<!-- Capturas: guardá las imágenes en docs/ y descomentá este bloque.
+<p align="center">
+  <img src="docs/inicio.png" width="230" alt="Pantalla principal con el indicador de última toma">
+  <img src="docs/cronometro.png" width="230" alt="Cronómetro de teti">
+  <img src="docs/resumen.png" width="230" alt="Resumen con métricas y gráficos">
+</p>
+-->
 
 ## Características
 
-**Cargar tomas**
-- **Cronómetro de teti** con botones grandes: *Iniciar / Pausar / Reanudar*, *Cambiar de teta* (marca una vuelta, también en pausa), *Guardar* y *Reiniciar*. Al guardar, la app registra sola la hora de inicio, la de fin y el tiempo de cada vuelta.
-- **Fórmula en dos toques**: se escribe la cantidad en ml y *Registrar ahora* guarda la toma con la fecha y hora de ese instante. Si fue en otro momento, la fecha y la hora se pueden editar.
-- **Carga manual** de tomas de teti pasadas (hora de inicio y minutos de cada vuelta).
-- Editar y borrar cualquier toma desde el historial.
+- **Última toma de un vistazo**: cuenta desde el *inicio* de la última toma y cambia de color:
+  verde (1.ª hora), naranja (2.ª), rojo (desde las 2 h) y late desde las 3 h, cuando estima la próxima.
+- **Cronómetro de teti**: Iniciar / Pausar / Reanudar, *Cambiar de teta* (hasta 6 vueltas) y Guardar.
+  Sigue contando aunque se cierre la app.
+- **Mamadera y leche extraída** en ml, en dos toques; **carga manual** de tomas pasadas.
+- **Peso** en kg con 3 decimales (los gramos), historial y gráfico de evolución.
+- **Resumen**: últimas tomas, métricas del día y gráficos de 7 días (colores aptos para daltonismo).
+- **Funciona sin conexión**: lo que se carga queda "pendiente" en el celular y se envía solo al volver la red.
+- **Sin cuentas**: cada bebé tiene un código de 8 caracteres; quien lo tiene (por ejemplo, la pareja)
+  ve las mismas tomas, y nadie más.
+- **Copia de seguridad** en CSV (Excel / Google Sheets) e importación.
+- **Modo claro y oscuro**, ayuda integrada.
+- Se instala como **PWA** (iPhone, Android, PC) o como **APK de Android**.
 
-**Última toma y próxima toma**
-- Indicador grande con *"hace X h Y min"* desde el inicio de la última toma, sea de teti o de fórmula.
-- Cambia de color según el tiempo transcurrido: **verde** (primera hora), **naranja** (segunda) y **rojo** (desde las 2 h), con un latido suave al llegar a las 3 h.
-- Muestra la hora estimada de la **próxima toma** (inicio de la última + 3 h).
+## Cómo está armada
 
-**Resumen**
-- Últimas 4 tomas del día elegido y botón para ver el historial completo.
-- Selector de fecha que controla tomas, métricas y gráficos.
-- Métricas del día: tomas totales, tomas de teti (cada ciclo con todas sus vueltas cuenta como una), tomas de fórmula, minutos de teti, ml de fórmula, promedios y tiempo promedio entre tomas.
-- Gráficos de los últimos 7 días: tomas, minutos de teti y ml de fórmula.
+```mermaid
+flowchart LR
+  subgraph Celular
+    PWA["PWA<br/>(navegador)"]
+    APK["APK Android<br/>(Capacitor)"]
+  end
+  PWA -- "HTTPS + JSON<br/>cabecera X-Baby-Code" --> API
+  APK -- "HTTPS + JSON" --> API
+  subgraph Servidor
+    API["FastAPI<br/>main.py"] --> DB[("SQLite<br/>data/teti.db")]
+  end
+```
 
-**Otros**
-- **Un código por bebé:** cada bebé tiene un código secreto. Quien lo ingresa en su celular ve las mismas tomas (por ejemplo, ambos padres); otras familias crean su propio bebé y nunca ven datos ajenos. El código se ve y se copia desde el engranaje de configuración, para pasárselo a quien deba ver las mismas tomas.
-- Los datos viven en el servidor: los dispositivos de un mismo bebé se actualizan solos cada 10 segundos.
-- **Peso del bebé:** pestaña propia para registrar el peso en kg con 3 decimales (ahora o en otro momento), con historial y un gráfico de línea en el Resumen.
-- Copia de seguridad: descargar las tomas como archivo CSV (se abre en Excel o Google Sheets, con las columnas fecha, tipo, horas, duración, vueltas, mililitros y peso en kg; los pesos van como filas de tipo "Peso") e importarlo de vuelta; también acepta las copias JSON antiguas.
-- Ayuda e información del proyecto en ventanas emergentes.
-- Diseño en tonos crema, rosa y celeste, optimizado para celular.
-
-## ¿Desde cuándo se cuenta "última toma"?
-
-Siempre desde el **inicio** de la última toma (en teti, el primer toque en *Iniciar*; en fórmula, la hora registrada). Las pausas, los cambios de teta y la duración de la toma no influyen. Por ejemplo: si la toma empezó a las 00:18 y ahora son las 01:22, el indicador marca *hace 1 h 4 min*.
-
-## Tecnologías
-
-- **Backend:** Python, [FastAPI](https://fastapi.tiangolo.com/) y SQLite.
-- **Frontend:** HTML, CSS y JavaScript sin frameworks ni paso de compilación.
-- Probado en Ubuntu 24.04 con Python 3.12 (compatible con Python 3.9 o superior).
+- **Front** (`teti-ionic/`): Angular 22 + Ionic 9, componentes *standalone*, *signals* y sin zone.js.
+  El mismo código sirve para la PWA (servida en `/app/`) y para la APK (empaquetada con Capacitor).
+- **Back** (raíz): Python con FastAPI. Valida cada dato y filtra **todas** las consultas por bebé.
+- **Base de datos**: SQLite en modo WAL, en `data/` (se crea sola y nunca se sube al repo).
 
 ## Estructura
 
 ```
 teti-app/
-├── main.py              # API REST + servidor de archivos estáticos
-├── db.py                # Base SQLite, migraciones y consultas aisladas por bebé
-├── requirements.txt     # Dependencias de Python
-├── requirements-dev.txt # Dependencias para correr las pruebas
-├── tests/               # Pruebas de aislamiento de datos entre bebés
-├── teti-app.service     # Unidad de systemd de ejemplo
-├── static/
-│   ├── index.html
-│   ├── style.css
-│   └── app.js
-└── data/                # Se crea sola; contiene teti.db (no se sube al repo)
+├── main.py                  # API (FastAPI): rutas, validación, CORS; sirve la app en /app/
+├── db.py                    # SQLite: tablas, migraciones y consultas (python db.py lista los bebés)
+├── ratelimit.py             # Límites por IP (códigos inválidos, bebés nuevos)
+├── requirements*.txt        # Dependencias de Python
+├── tests/                   # Pruebas del back (pytest)
+├── deploy/                  # Servicio systemd y ajuste para correr detrás de un proxy
+├── scripts/                 # deploy-app.sh (PWA), build-apk.sh (APK firmada), android-icons.sh
+└── teti-ionic/              # La app (front)
+    ├── src/app/
+    │   ├── core/            # Lógica pura con sus tests (*.spec.ts) y servicios (API, cola sin conexión…)
+    │   ├── home/ entry/ weight/ stats/ settings/ welcome/   # Pantallas
+    │   └── shared/          # Gráficos SVG y listas
+    ├── src/theme/teti.scss  # Paleta y modo oscuro
+    ├── src/environments/    # A qué servidor apunta (desarrollo, PWA, APK)
+    ├── public/              # Íconos y manifest de la PWA
+    └── android/             # Proyecto Android generado por Capacitor
 ```
 
-## Instalación
+## Desarrollo
 
-### Probarla en tu computadora
+Requisitos: **Python 3.10+** y **Node 22+**. Para la APK, además: Android SDK y **JDK 21**.
+
+**Back**
 
 ```bash
-git clone https://github.com/<tu-usuario>/teti-app.git
-cd teti-app
 python3 -m venv venv
-./venv/bin/pip install -r requirements.txt
-./venv/bin/uvicorn main:app --host 0.0.0.0 --port 8000
+./venv/bin/pip install -r requirements.txt -r requirements-dev.txt
+./venv/bin/uvicorn main:app --reload --port 8000     # API en http://localhost:8000/api/
+./venv/bin/pytest                                    # pruebas
 ```
 
-Abrí `http://localhost:8000`. Para acceder desde el celular, usá la IP de tu computadora en la misma red wifi, por ejemplo `http://192.168.1.50:8000`.
-
-### Dejarla funcionando en un servidor Linux (systemd)
-
-1. Copiá la carpeta al servidor (por ejemplo a `~/teti-app`) y creá el entorno virtual como en el paso anterior. En Ubuntu puede hacer falta `sudo apt install python3-venv`.
-2. Editá `teti-app.service` y ajustá `User`, `WorkingDirectory`, `ExecStart` y el puerto (`--port`) a tu caso.
-3. Activala:
+**App**
 
 ```bash
-sudo cp teti-app.service /etc/systemd/system/
-sudo systemctl daemon-reload
-sudo systemctl enable --now teti-app
+cd teti-ionic
+npm install
+# Apuntá src/environments/environment.ts a tu back, por ejemplo apiBase: 'http://localhost:8000/'
+npx ng serve --port 8100            # http://localhost:8100 (puerto permitido por el CORS del back)
+npx ng test --watch=false           # pruebas (Vitest)
 ```
 
-Para ver los registros: `journalctl -u teti-app -f`. Después de actualizar `main.py` hay que reiniciar el servicio (`sudo systemctl restart teti-app`); los cambios en `static/` se ven con solo recargar la página.
+## Publicar
 
-### Actualizar desde una versión sin bebés
+**Servidor (Linux con systemd)**
 
-Al iniciar, el servidor migra la base de forma automática: todas las tomas existentes pasan a un bebé llamado "Mi bebé" y se imprime su código en el registro (`journalctl -u teti-app`). Para ver los códigos en cualquier momento: `./venv/bin/python db.py`. Hacé una copia de `data/teti.db` antes de actualizar.
+1. Copiá el repo al servidor y creá el entorno virtual como en *Desarrollo*.
+2. Ajustá `deploy/teti-app.service` (usuario, carpeta, puerto) e instalalo:
+   ```bash
+   sudo cp deploy/teti-app.service /etc/systemd/system/
+   sudo systemctl daemon-reload && sudo systemctl enable --now teti-app
+   ```
+3. Si queda detrás de un proxy (Tailscale Funnel, nginx, Caddy), instalá también
+   `deploy/teti-app.service.d/proxy.conf` para que los límites cuenten por IP real.
+4. Publicalo **solo con HTTPS**. Registros: `journalctl -u teti-app -f`.
 
-## Pruebas
+**PWA**: `./scripts/deploy-app.sh` prueba, compila con base `/app/` y la sube al servidor
+(variables `SERVER` y `REMOTE`). Quien la tenga instalada recibe un aviso de actualización.
 
-```bash
-./venv/bin/pip install -r requirements-dev.txt
-./venv/bin/pytest
+**APK de Android**: `./scripts/build-apk.sh` prueba, compila, firma y verifica; deja la APK en `apk/`.
+La llave de firma vive **fuera del repo**, en `~/teti-keys/keystore.properties`:
+
+```properties
+storeFile=/ruta/a/teti-release.jks
+storePassword=...
+keyAlias=teti
+keyPassword=...
 ```
 
-Verifican que un bebé no pueda leer, editar, borrar ni importar tomas de otro, y que la migración desde la base anterior conserve los datos.
+Para cada versión nueva: `cd teti-ionic && npm version patch` (Android solo actualiza si la versión sube).
+Guardá copia de la llave: sin ella no se pueden publicar actualizaciones.
 
 ## Personalización
 
-- **Umbral de la próxima toma y alerta:** constante `ALERT_MIN` en `static/app.js` (180 minutos por defecto).
-- **Colores del indicador:** lista `TINTS` en `static/app.js`; el primer número de cada fila es el minuto en que empieza ese color.
-- **Paleta y estilos:** variables CSS al inicio de `static/style.css`.
-- **Ubicación de la base de datos:** variable de entorno `TETI_DB` (por defecto `data/teti.db`).
+| Qué | Dónde |
+|---|---|
+| Horas de alerta y colores del indicador | `ALERT_MIN` y `TINTS` en `teti-ionic/src/app/core/feeding.ts` |
+| Paleta y modo oscuro | `teti-ionic/src/theme/teti.scss` |
+| Textos de la ayuda | `teti-ionic/src/app/settings/help.component.html` |
+| Servidor de la APK | `teti-ionic/src/environments/environment.native.ts` |
+| Ubicación de la base | variable `TETI_DB` (por defecto `data/teti.db`) |
+| Orígenes CORS permitidos | variable `TETI_CORS_ORIGINS` |
 
 ## API
 
-Todas las rutas de tomas y del bebé exigen la cabecera `X-Baby-Code` con el código del bebé; sin ella, o con un código inválido, responden `401` (y `429` tras demasiados intentos fallidos). El servidor solo opera sobre las tomas de ese bebé.
+Todas las rutas de bebé, tomas y pesos exigen la cabecera `X-Baby-Code`. Sin ella o con un código
+inválido responden `401`; tras 10 intentos fallidos en 10 minutos, `429`.
+
+<details>
+<summary>Ver rutas y formato de los datos</summary>
 
 | Método | Ruta | Descripción |
 |---|---|---|
-| `POST` | `/api/babies` | Crea un bebé (`{"name": "..."}`) y devuelve su código |
-| `GET` | `/api/baby` | Datos del bebé (sirve para validar un código) |
-| `PUT` | `/api/baby` | Cambia el nombre del bebé |
-| `GET` | `/api/feedings` | Lista las tomas del bebé |
-| `POST` | `/api/feedings` | Crea una toma |
-| `PUT` | `/api/feedings/{id}` | Actualiza una toma |
-| `DELETE` | `/api/feedings/{id}` | Borra una toma |
-| `POST` | `/api/feedings/bulk` | Importa varias tomas (ignora los ids que ya existen) |
-| `GET` / `POST` | `/api/weights` | Lista o registra pesos (`{"id", "date", "time", "grams"}`, de 300 a 30000 g) |
-| `PUT` / `DELETE` | `/api/weights/{id}` | Edita o borra un peso |
-
-Cada toma tiene esta forma:
+| `POST` | `/api/babies` | Crea un bebé (`{"name": "..."}`) y devuelve su código. Máx. 5 por IP por hora |
+| `GET` / `PUT` | `/api/baby` | Datos del bebé / cambiar el nombre |
+| `DELETE` | `/api/baby` | Borra el bebé y **todos** sus datos |
+| `GET` / `POST` | `/api/feedings` | Lista / crea una toma (`409` si el id ya existe) |
+| `PUT` / `DELETE` | `/api/feedings/{id}` | Edita / borra una toma |
+| `POST` | `/api/feedings/bulk` | Importa hasta 2000 tomas (ignora ids repetidos) |
+| `GET` / `POST` | `/api/weights` | Lista / registra pesos (`{"id", "date", "time", "grams"}`, 300–30000 g) |
+| `PUT` / `DELETE` | `/api/weights/{id}` | Edita / borra un peso |
 
 ```json
-{
-  "id": "m3k9x2ab",
-  "date": "2026-11-18",
-  "type": "teti",
-  "start": "00:18",
-  "end": "00:55",
-  "ml": null,
-  "laps": [600, 900, 300]
-}
+{ "id": "3f2a…", "date": "2026-11-18", "type": "teti", "start": "00:18", "end": "00:55", "ml": null, "laps": [600, 900, 300] }
 ```
 
-- `type` es `"teti"`, `"formula"` o `"extraida"` (leche de pecho extraída, dada en mamadera).
-- En `teti`, `laps` guarda los segundos de cada vuelta (máximo 6) y `ml` es `null`.
-- En `formula` y `extraida`, `ml` es la cantidad en mililitros y `end` y `laps` son `null`.
+- `type`: `"teti"`, `"formula"` o `"extraida"`. El `id` lo genera el cliente (UUID).
+- `teti`: exige `end`; `laps` son los segundos de cada vuelta (máx. 6); sin `ml`.
+- `formula` / `extraida`: exigen `ml` (1–1000); sin `end` ni `laps`.
 - Si `end` es menor que `start`, la toma terminó después de medianoche.
 
-## Seguridad y respaldo
+</details>
 
-- No hay cuentas de usuario: cada bebé se protege con un código secreto de 8 caracteres (los códigos de 16 emitidos antes siguen valiendo), y el servidor solo entrega las tomas del bebé cuyo código recibe. Quien tenga el código ve esos datos, así que compartilo con cuidado.
-- Tras 10 intentos fallidos con un código inválido en 10 minutos, el servidor bloquea esa IP temporalmente (respuesta `429`); detrás de un proxy o túnel, definí `TETI_TRUST_PROXY=1` para que cuente por IP real. Cualquiera que conozca la dirección del servidor puede crear un bebé nuevo. Si lo publicás en internet, usá siempre **HTTPS** y no difundas la dirección.
-- Para respaldar los datos, copiá `data/teti.db` o usá *Descargar copia (CSV)* dentro de la app.
+## Privacidad y seguridad
 
-## Limitaciones y próximos pasos
+- Sin cuentas ni mails: los datos se asocian a un código por bebé. Quien tiene el código ve esos datos,
+  así que compartilo solo con quien corresponda.
+- Cada consulta se filtra por bebé y hay pruebas automáticas de que nadie ve datos ajenos.
+- Límites contra abuso por IP; detrás de un proxy, solo se confía en la IP que agrega el proxy local.
+- Los datos viven en **tu** servidor. Para respaldar la base usá la copia de SQLite
+  (`sqlite3 data/teti.db ".backup copia.db"`), no `cp`, porque el modo WAL puede dejar una copia incompleta.
+  También podés descargar un CSV desde la app.
 
-- El estado del cronómetro se guarda en el dispositivo donde se inicia; la toma se comparte con el resto cuando se guarda.
-- Al servirse por HTTP, el navegador no permite notificaciones push. Está previsto convertirla en una **PWA** y explorar alarmas o avisos cuando pasen 3 horas desde la última toma.
-- Las tomas de teti anteriores a las vueltas (cargadas con desde/hasta) cuentan como una toma cada una.
+## Hoja de ruta
+
+- [x] PWA instalable y cola sin conexión
+- [x] APK de Android firmada
+- [ ] Aviso a las 3 h desde la última toma (notificación local en Android)
+- [ ] Herramienta de administración por consola para recuperar códigos
+- [ ] Servidor público con dominio propio, respaldos automáticos y política de privacidad
+- [ ] Publicación en tiendas
 
 ## Contribuir
 
-Las ideas, los reportes de errores y los pull requests son bienvenidos. Podés abrir un *issue* para proponer cambios o hacer un *fork* y adaptar la app a tu familia.
+Las ideas, los reportes de errores y los *pull requests* son bienvenidos: abrí un *issue* o hacé un
+*fork* para adaptarla a tu familia. Antes de enviar cambios, corré las pruebas del back y de la app.
 
 ## Licencia
 
-Distribuida bajo la licencia [MIT](LICENSE): podés usarla, copiarla, modificarla y redistribuirla libremente.
+[MIT](LICENSE): podés usarla, copiarla, modificarla y redistribuirla libremente.
 
 ## Apoyar el proyecto
 
-Teti App no tiene fines de lucro. Si querés colaborar con una donación, el alias del equipo de desarrollo es **`alva.pagano`**.
+Teti App no tiene fines de lucro. Si querés colaborar con una donación, el alias es **`alva.pagano`**.
