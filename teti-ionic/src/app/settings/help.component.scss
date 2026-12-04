@@ -1,0 +1,33 @@
+/* Secciones de ayuda: tarjetas que se abren al tocar el título */
+details { border: 2px solid var(--line); border-radius: 14px; margin: .5rem 0; background: var(--field); }
+details[open] { border-color: var(--blue); }
+
+summary {
+  list-style: none; cursor: pointer; padding: .75rem .9rem; min-height: 2.75rem;   // fácil de tocar
+  display: flex; justify-content: space-between; align-items: center; gap: .6rem;
+  font-weight: 800; color: var(--ink);
+}
+summary::-webkit-details-marker { display: none; }   // triángulo por defecto de Safari
+summary::after { content: '+'; font-size: 1.3rem; line-height: 1; color: var(--blue-ink); }
+details[open] summary::after { content: '−'; }
+
+/* Contenido de cada sección */
+details > :not(summary) { margin: 0 .9rem .7rem; }
+p, li { line-height: 1.45; }
+ul, ol { padding-left: 1.2rem; }
+li + li { margin-top: .3rem; }
+.nota { color: var(--muted); font-size: .9rem; }
+
+/* Puntos de color de "Última toma" (los mismos de core/feeding.ts) */
+.tramos { list-style: none; padding-left: 0; }
+.dot { display: inline-block; width: .85rem; height: .85rem; border-radius: 50%; margin-right: .45rem; vertical-align: -.1rem; }
+.verde { background: #8fd4a0; }
+.naranja { background: #f7b267; }
+.rojo { background: #ef7b7b; }
+@media (prefers-reduced-motion: no-preference) {
+  .late { animation: pulse 2.6s ease-in-out infinite; }
+}
+@keyframes pulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(239, 123, 123, .6); }
+  50% { box-shadow: 0 0 0 6px rgba(239, 123, 123, 0); }
+}

@@ -5,6 +5,8 @@ import { ApiService, statusOf } from '../core/api.service';
 import { BabyStore } from '../core/baby.store';
 import { DataService } from '../core/data.service';
 
+import { HelpComponent } from './help.component';
+
 type View = 'main' | 'help' | 'info';
 
 /**
@@ -18,7 +20,7 @@ type View = 'main' | 'help' | 'info';
   selector: 'app-settings',
   templateUrl: 'settings.component.html',
   styleUrls: ['settings.component.scss'],
-  imports: [IonModal, IonContent],
+  imports: [IonModal, IonContent, HelpComponent],
 })
 export class SettingsComponent {
   readonly store = inject(BabyStore);
