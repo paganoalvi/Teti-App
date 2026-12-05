@@ -6,7 +6,10 @@
 
 <p align="center">
   Registro de tomas y peso de un bebé, pensado para usar con una mano y a cualquier hora de la noche.
-  Descarga la App (APK SOLO ANDROID): https://drive.google.com/drive/folders/1CfB6VdKARCFGETU_yvAD47MCqxg9B6CK?usp=sharing
+  Descarga la App:
+  - Para Android descarga e instala la app (APK): https://drive.google.com/drive/folders/1CfB6VdKARCFGETU_yvAD47MCqxg9B6CK?usp=sharing
+  - Para Iphone usa la web app (PWA): https://access-server-01.tailb2cc78.ts.net/app/home
+  
 </p>
 
 <p align="center">
