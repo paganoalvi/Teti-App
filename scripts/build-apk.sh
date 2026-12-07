@@ -15,6 +15,7 @@ set -euo pipefail
 ROOT="$(cd "$(dirname "$0")/.." && pwd)"
 APP="$ROOT/teti-ionic"
 export JAVA_HOME="${JAVA_HOME_21:-$HOME/.local/share/jdk-21}"
+export PATH="$JAVA_HOME/bin:$PATH"   # apksigner busca "java" en el PATH
 export ANDROID_HOME="${ANDROID_HOME:-$HOME/Android/Sdk}"
 PROPS="${TETI_KEYSTORE_PROPS:-$HOME/teti-keys/keystore.properties}"
 
