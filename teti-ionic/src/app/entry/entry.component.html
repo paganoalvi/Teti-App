@@ -12,28 +12,49 @@
 }
 
 @if (showForm()) {
-  <form class="card" autocomplete="off" (submit)="submit($event)">
+  <!-- novalidate: el navegador no valida por su cuenta (min/max), lo hacemos nosotros y siempre avisamos.
+       Cada campo con error: borde rojo (.invalid), aria-invalid y el texto debajo (aria-describedby). -->
+  <form class="card" autocomplete="off" novalidate (submit)="submit($event)">
     <h2>{{ title() }}</h2>
 
     @if (showWhen()) {
       <div class="row">
-        <label>Fecha <input type="date" [value]="date()" (input)="field(date, $event)"></label>
-        <label>Hora de inicio <input type="time" [value]="start()" (input)="field(start, $event)"></label>
+        <label>Fecha
+          <input id="f-date" type="date" [value]="date()" (input)="field(date, $event, 'date')"
+                 [class.invalid]="errors().date" [attr.aria-invalid]="errors().date ? 'true' : null"
+                 [attr.aria-describedby]="errors().date ? 'f-date-err' : null">
+          @if (errors().date; as e) { <span class="field-error" id="f-date-err">{{ e }}</span> }
+        </label>
+        <label>Hora de inicio
+          <input id="f-start" type="time" [value]="start()" (input)="field(start, $event, 'start')"
+                 [class.invalid]="errors().start" [attr.aria-invalid]="errors().start ? 'true' : null"
+                 [attr.aria-describedby]="errors().start ? 'f-start-err' : null">
+          @if (errors().start; as e) { <span class="field-error" id="f-start-err">{{ e }}</span> }
+        </label>
       </div>
     }
 
     @if (isTeti()) {
       <div class="row">
         <label>Vuelta 1 (min)
-          <input type="number" min="1" max="180" inputmode="numeric" [value]="m1()" (input)="field(m1, $event)">
+          <input id="f-m1" type="number" min="1" max="180" inputmode="numeric" [value]="m1()" (input)="field(m1, $event, 'm1')"
+                 [class.invalid]="errors().m1" [attr.aria-invalid]="errors().m1 ? 'true' : null"
+                 [attr.aria-describedby]="errors().m1 ? 'f-m1-err' : null">
+          @if (errors().m1; as e) { <span class="field-error" id="f-m1-err">{{ e }}</span> }
         </label>
         <label>Vuelta 2 (min)
-          <input type="number" min="0" max="180" inputmode="numeric" placeholder="opcional" [value]="m2()" (input)="field(m2, $event)">
+          <input id="f-m2" type="number" min="0" max="180" inputmode="numeric" placeholder="opcional" [value]="m2()" (input)="field(m2, $event, 'm2')"
+                 [class.invalid]="errors().m2" [attr.aria-invalid]="errors().m2 ? 'true' : null"
+                 [attr.aria-describedby]="errors().m2 ? 'f-m2-err' : null">
+          @if (errors().m2; as e) { <span class="field-error" id="f-m2-err">{{ e }}</span> }
         </label>
       </div>
     } @else {
       <label>Mililitros
-        <input class="big" type="number" min="1" max="500" inputmode="numeric" placeholder="ml" [value]="ml()" (input)="field(ml, $event)">
+        <input id="f-ml" class="big" type="number" min="1" max="500" inputmode="numeric" placeholder="ml" [value]="ml()" (input)="field(ml, $event, 'ml')"
+               [class.invalid]="errors().ml" [attr.aria-invalid]="errors().ml ? 'true' : null"
+               [attr.aria-describedby]="errors().ml ? 'f-ml-err' : null">
+        @if (errors().ml; as e) { <span class="field-error" id="f-ml-err">{{ e }}</span> }
       </label>
     }
 

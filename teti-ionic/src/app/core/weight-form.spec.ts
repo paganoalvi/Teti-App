@@ -14,13 +14,38 @@ describe('formulario de peso', () => {
     expect(ok('3,2', true, '2026-11-20')).toEqual({ ok: true, weight: { date: '2026-11-20', time: '12:00', grams: 3200 } });
   });
 
-  it('rechaza pesos fuera de rango, más de 3 decimales, fechas vacías o futuras', () => {
-    expect(ok('0,2')).toEqual({ ok: false, error: 'Ingresá un peso entre 0,300 y 30 kg.' });
-    expect(ok('31')).toEqual({ ok: false, error: 'Ingresá un peso entre 0,300 y 30 kg.' });
-    expect(ok('')).toEqual({ ok: false, error: 'Ingresá un peso entre 0,300 y 30 kg.' });
-    expect(ok('3,4567')).toEqual({ ok: false, error: 'Usá hasta 3 decimales (por ejemplo 3,456).' });
-    expect(ok('3,4', true, '')).toEqual({ ok: false, error: 'Completá la fecha.' });
-    expect(ok('3,4', true, '2026-11-28')).toEqual({ ok: false, error: 'La fecha no puede ser futura.' });
+  // Solo el primer error (campo + texto), que es al que se lleva el foco.
+  const first = (kg: string, manual = false, date = '') => {
+    const r = buildWeight({ kg, manual, date }, NOW);
+    return r.ok ? 'ok' : [r.field, r.error];
+  };
+
+  it('peso vacío, fuera de rango o que no es un número', () => {
+    for (const kg of ['', '  ', '0,2', '0,299', '31', '30,001', 'abc', '3,4abc', '3,4,5', '-3']) {
+      expect(first(kg)).toEqual(['kg', 'Ingresá un peso entre 0,300 y 30 kg']);
+    }
+    expect(first('0,300')).toBe('ok');
+    expect(first('30')).toBe('ok');
+  });
+
+  it('más de 3 decimales', () => {
+    expect(first('3,4567')).toEqual(['kg', 'Usá hasta 3 decimales (por ejemplo 3,456)']);
+    expect(first('3.4567')).toEqual(['kg', 'Usá hasta 3 decimales (por ejemplo 3,456)']);
+  });
+
+  it('fecha vacía o futura en "Fue en otro momento"', () => {
+    expect(first('3,4', true, '')).toEqual(['date', 'Completá la fecha']);
+    expect(first('3,4', true, '2026-11-28')).toEqual(['date', 'La fecha no puede ser futura']);
+  });
+
+  it('con peso y fecha mal, marca los dos y el primero es el peso (está arriba)', () => {
+    expect(buildWeight({ kg: '', manual: true, date: '' }, NOW)).toEqual({
+      ok: false, field: 'kg', error: 'Ingresá un peso entre 0,300 y 30 kg',
+      errors: [
+        { field: 'kg', error: 'Ingresá un peso entre 0,300 y 30 kg' },
+        { field: 'date', error: 'Completá la fecha' },
+      ],
+    });
   });
 
   it('al editar conserva la hora original', () => {

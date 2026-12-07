@@ -35,13 +35,9 @@ describe('formulario de carga', () => {
     expect(r.ok && [r.feeding.type, r.feeding.ml]).toEqual(['extraida', 60]);
   });
 
-  it('avisa lo que falta o está mal', () => {
-    expect(buildEntry({ ...base, m1: '' }, NOW)).toEqual({ ok: false, error: 'La vuelta 1 tiene que ser de 1 a 180 minutos.' });
-    expect(buildEntry({ ...base, m1: '10', m2: '200' }, NOW).ok).toBe(false);
-    expect(buildEntry({ ...base, kind: 'formula', manual: false, ml: '0' }, NOW).ok).toBe(false);
-    expect(buildEntry({ ...base, kind: 'formula', manual: false, ml: 'abc' }, NOW).ok).toBe(false);
-    expect(buildEntry({ ...base, date: '', m1: '10' }, NOW))
-      .toEqual({ ok: false, error: 'Completá la fecha y la hora de inicio.' });
+  it('la vuelta 2 vacía o en 0 es "sin segunda vuelta"', () => {
+    expect(buildEntry({ ...base, m1: '12', m2: '0' }, NOW).ok && true).toBe(true);
+    expect(buildEntry({ ...base, m1: '12', m2: '  ' }, NOW).ok && true).toBe(true);
   });
 
   it('addMin da la vuelta al reloj', () => {
@@ -96,8 +92,62 @@ describe('tomas cargadas a mano que quedarían en el futuro', () => {
     expect(r.ok && r.feeding.date).toBe('2026-11-28');
   });
 
-  it('una fecha futura elegida a propósito se rechaza', () => {
-    expect(buildEntry({ ...base, date: '2026-11-29', start: '10:00', m1: '10' }, NOCHE))
-      .toEqual({ ok: false, error: 'La fecha no puede ser futura.' });
+  it('una fecha futura elegida a propósito se rechaza, marcando la fecha', () => {
+    expect(buildEntry({ ...base, date: '2026-11-29', start: '10:00', m1: '10' }, NOCHE)).toEqual({
+      ok: false, field: 'date', error: 'La fecha no puede ser futura',
+      errors: [{ field: 'date', error: 'La fecha no puede ser futura' }],
+    });
+  });
+});
+
+describe('errores: qué campo falló y con qué texto', () => {
+  // Solo el primer error (campo + texto), que es al que se lleva el foco.
+  const first = (i: Partial<EntryInput>) => {
+    const r = buildEntry({ ...base, ...i }, NOW);
+    return r.ok ? 'ok' : [r.field, r.error];
+  };
+
+  it('teti a mano: vuelta 1 vacía o en 0', () => {
+    expect(first({ m1: '' })).toEqual(['m1', 'Ingresá los minutos de teti']);
+    expect(first({ m1: '   ' })).toEqual(['m1', 'Ingresá los minutos de teti']);
+    expect(first({ m1: '0' })).toEqual(['m1', 'Ingresá los minutos de teti']);
+  });
+
+  it('teti a mano: vuelta 1 o 2 fuera de rango', () => {
+    expect(first({ m1: '181' })).toEqual(['m1', 'Los minutos tienen que ser entre 1 y 180']);
+    expect(first({ m1: '-5' })).toEqual(['m1', 'Los minutos tienen que ser entre 1 y 180']);
+    expect(first({ m1: '2,5' })).toEqual(['m1', 'Los minutos tienen que ser entre 1 y 180']);
+    expect(first({ m1: '10', m2: '200' })).toEqual(['m2', 'Los minutos tienen que ser entre 1 y 180']);
+    expect(first({ m1: '10', m2: 'abc' })).toEqual(['m2', 'Los minutos tienen que ser entre 1 y 180']);
+  });
+
+  it('fórmula y leche extraída sin ml o fuera de rango', () => {
+    for (const ml of ['', '0', '501', 'abc', '90,5']) {
+      expect(first({ kind: 'formula', manual: false, ml })).toEqual(['ml', 'Ingresá los mililitros (de 1 a 500)']);
+    }
+    expect(first({ kind: 'extraida', manual: false, ml: '' })).toEqual(['ml', 'Ingresá los mililitros (de 1 a 500)']);
+  });
+
+  it('carga manual sin fecha o sin hora', () => {
+    expect(first({ date: '', m1: '10' })).toEqual(['date', 'Completá la fecha y la hora']);
+    expect(first({ start: '', m1: '10' })).toEqual(['start', 'Completá la fecha y la hora']);
+    expect(first({ kind: 'formula', manual: true, start: '', ml: '90' })).toEqual(['start', 'Completá la fecha y la hora']);
+  });
+
+  it('fórmula "Registrar ahora" no mira la fecha ni la hora del formulario', () => {
+    expect(first({ kind: 'formula', manual: false, date: '', start: '', ml: '90' })).toBe('ok');
+  });
+
+  it('con varios errores los devuelve todos, en el orden de la pantalla', () => {
+    const r = buildEntry({ ...base, date: '', start: '', m1: '', m2: '300' }, NOW);
+    expect(r).toEqual({
+      ok: false, field: 'date', error: 'Completá la fecha y la hora',
+      errors: [
+        { field: 'date', error: 'Completá la fecha y la hora' },
+        { field: 'start', error: 'Completá la fecha y la hora' },
+        { field: 'm1', error: 'Ingresá los minutos de teti' },
+        { field: 'm2', error: 'Los minutos tienen que ser entre 1 y 180' },
+      ],
+    });
   });
 });

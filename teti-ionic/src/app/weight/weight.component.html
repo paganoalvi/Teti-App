@@ -1,14 +1,23 @@
-<form class="card" autocomplete="off" (submit)="submit($event)">
+<!-- novalidate: el navegador no valida por su cuenta (el max de la fecha), lo hacemos nosotros. -->
+<form class="card" autocomplete="off" novalidate (submit)="submit($event)">
   <h2>{{ title() }}</h2>
 
   <!-- type="text" + inputmode="decimal": teclado numérico con coma o punto (también en iPhone) -->
   <label>Peso en kg
-    <input class="big" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="3,456"
-           [value]="kg()" (input)="input($event, 'kg')">
+    <input id="w-kg" class="big" type="text" inputmode="decimal" autocomplete="off" enterkeyhint="done" placeholder="3,456"
+           [value]="kg()" (input)="input($event, 'kg')"
+           [class.invalid]="errors().kg" [attr.aria-invalid]="errors().kg ? 'true' : null"
+           [attr.aria-describedby]="errors().kg ? 'w-kg-err' : null">
+    @if (errors().kg; as e) { <span class="field-error" id="w-kg-err">{{ e }}</span> }
   </label>
 
   @if (showDate()) {
-    <label>Fecha <input type="date" [max]="today()" [value]="date()" (input)="input($event, 'date')"></label>
+    <label>Fecha
+      <input id="w-date" type="date" [max]="today()" [value]="date()" (input)="input($event, 'date')"
+             [class.invalid]="errors().date" [attr.aria-invalid]="errors().date ? 'true' : null"
+             [attr.aria-describedby]="errors().date ? 'w-date-err' : null">
+      @if (errors().date; as e) { <span class="field-error" id="w-date-err">{{ e }}</span> }
+    </label>
   }
 
   <div class="actions">

@@ -71,6 +71,21 @@ input[type=date], input[type=time], input[type=number], input[type=text] {
 }
 input:focus-visible, button:focus-visible { outline: 3px solid var(--blue); outline-offset: 2px; }
 
+/* Campo con error: borde y fondo rosados + el texto debajo (nunca solo el color).
+   Las variables cambian solas en modo oscuro (ver :root[data-theme=dark]). */
+input.invalid { border-color: var(--pink-ink); background: var(--pink-soft); }
+input.invalid:focus-visible { outline-color: var(--pink-ink); }
+.field-error { display: block; margin-top: .3rem; color: var(--pink-ink); font-size: .85rem; font-weight: 700; line-height: 1.3; }
+
+/* Avisos flotantes (core/notify.service.ts) */
+ion-toast.teti-toast {
+  --border-radius: 14px; --border-width: 2px; --border-style: solid;
+  --box-shadow: 0 6px 20px var(--shade);
+  font-weight: 700;
+}
+ion-toast.teti-toast.error { --background: var(--pink-soft); --color: var(--ink); --border-color: var(--pink-ink); }
+ion-toast.teti-toast.info { --background: var(--blue-soft); --color: var(--ink); --border-color: var(--blue-ink); }
+
 .btn {
   font: inherit; font-weight: 700; padding: .7rem 1.1rem; border-radius: 14px; border: 2px solid var(--line);
   background: var(--field); color: var(--ink); cursor: pointer; margin: 0; display: inline-block;
