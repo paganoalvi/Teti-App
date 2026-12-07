@@ -6,10 +6,12 @@
 
 <p align="center">
   Registro de tomas y peso de un bebé, pensado para usar con una mano y a cualquier hora de la noche.
-  Descarga la App:
-  - Para Android descarga e instala la app (APK): https://drive.google.com/drive/folders/1CfB6VdKARCFGETU_yvAD47MCqxg9B6CK?usp=sharing
-  - Para Iphone usa la web app (PWA): https://access-server-01.tailb2cc78.ts.net/app/home
-  
+</p>
+
+<p align="center">
+  <a href="https://drive.google.com/drive/folders/1CfB6VdKARCFGETU_yvAD47MCqxg9B6CK?usp=sharing"><img alt="Descargar para Android (APK)" src="https://img.shields.io/badge/Android-Descargar%20APK-f4a9bd?style=for-the-badge&logo=android&logoColor=white"></a>
+  <a href="https://access-server-01.tailb2cc78.ts.net/app/"><img alt="Abrir la app web en iPhone o PC" src="https://img.shields.io/badge/iPhone%20y%20PC-Abrir%20la%20app-8cc7ea?style=for-the-badge&logo=safari&logoColor=white"></a>
+  <br><sub>Cómo instalarla: ver <a href="#instalar">Instalar</a></sub>
 </p>
 
 <p align="center">
@@ -51,6 +53,23 @@ Es de **código abierto** y sin fines de lucro: nació como un aporte a la comun
 - **Copia de seguridad** en CSV (Excel / Google Sheets) e importación.
 - **Modo claro y oscuro**, ayuda integrada.
 - Se instala como **PWA** (iPhone, Android, PC) o como **APK de Android**.
+
+## Instalar
+
+**Android**: bajá el archivo `.apk` de la [carpeta de descarga](https://drive.google.com/drive/folders/1CfB6VdKARCFGETU_yvAD47MCqxg9B6CK?usp=sharing)
+y abrilo. La primera vez, Android pide permiso para *instalar apps desconocidas* desde Drive o el
+navegador; si Play Protect avisa "app no reconocida", tocá *Instalar de todas formas*.
+Las versiones nuevas se instalan encima de la anterior, sin perder nada.
+
+**iPhone** (o cualquier celular o PC): abrí la [app web](https://access-server-01.tailb2cc78.ts.net/app/)
+en **Safari**, tocá *Compartir* → *Agregar a pantalla de inicio*. Queda con su ícono, a pantalla
+completa, y se actualiza sola.
+
+Después, **creá tu bebé** o, si alguien ya lo creó (por ejemplo tu pareja), **entrá con su código**
+de 8 caracteres para ver las mismas tomas.
+
+> Es un proyecto personal sin fines de lucro, alojado en un servidor casero: puede tener cortes.
+> Descargá una copia (CSV) desde *Resumen* de vez en cuando.
 
 ## Cómo está armada
 
